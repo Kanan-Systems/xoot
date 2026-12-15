@@ -4,6 +4,23 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [Unreleased]
+
+### Added
+
+- Shared board: MCP tools `board_join`, `board_post`, `board_read`,
+  `board_ack` and `board_leave`. Parallel conversations on one project
+  take a seat on their goal under a label (`backend`, `frontend`), record
+  how their goals relate and why, and leave each other messages, read only
+  when needed. Messages cannot be redacted yet.
+
+### Changed
+
+- Schema version 5 (migration `0005_board.sql`): tables `board_seat`,
+  `goal_relation`, `board_message` and `board_read`. The upgrade copies the
+  database to `xoot.db.pre-v5` first. `xoot project delete` removes a
+  project's board too.
+
 ## [1.1.1] - 2026-12-15
 
 ### Added

@@ -51,6 +51,7 @@ def test_shipped_migrations_apply(db_path: Path) -> None:
     assert {name for name, _ in tables} == {
         "project", "project_alias", "project_path", "workflow", "item",
         "item_alias", "decision", "event", "confirm_token", "project_purge",
+        "board_seat", "goal_relation", "board_message", "board_read",
     }  # fmt: skip
     assert all(strict == 1 for _, strict in tables)
 
@@ -211,7 +212,7 @@ def test_newer_database_is_refused(db_path: Path) -> None:
 
 def test_latest_version_is_the_newest_shipped() -> None:
     """latest_version names the last shipped migration, which a fresh DB reaches."""
-    assert latest_version() == load_migrations()[-1][0] == 4
+    assert latest_version() == load_migrations()[-1][0] == 5
 
 
 def test_latest_version_without_migrations(monkeypatch: pytest.MonkeyPatch) -> None:

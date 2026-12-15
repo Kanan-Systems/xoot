@@ -14,13 +14,20 @@ import pytest
 from xoot.cli.commands.common import USER
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.project_delete_error import ProjectDeleteError
+from xoot.models.board.message_request import MessageRequest
+from xoot.models.board.relation_draft import RelationDraft
+from xoot.models.board.relation_kind import RelationKind
+from xoot.models.board.seat_request import SeatRequest
 from xoot.models.decision.decision_create import DecisionCreate
 from xoot.models.event.actor import Actor
+from xoot.models.event.client import Client
 from xoot.models.event.write_context import WriteContext
 from xoot.models.item.item import Item
 from xoot.models.item.item_kind import ItemKind
 from xoot.models.item.item_update import ItemUpdate
 from xoot.models.project.project import Project
+from xoot.services.board_messages import open_message, post
+from xoot.services.board_seats import join
 from xoot.services.confirm_service import issue_token
 from xoot.services.decision_service import create_decision
 from xoot.services.item_service import update_item
@@ -40,6 +47,10 @@ PROJECT_TABLES = (
     "project_path",
     "workflow",
     "confirm_token",
+    "board_seat",
+    "goal_relation",
+    "board_message",
+    "board_read",
 )
 
 
@@ -76,8 +87,32 @@ def fixture_populate(
             ctx,
         )
         issue_token(store, project.id, "backlog_push", DIGEST, DIGEST, actor=USER)
+        _board(store, project, goal, other)
 
     return populate
+
+
+def _board(store: Store, project: Project, goal: Item, other: Item) -> None:
+    """Two seats, a relation between their goals, a message and its read."""
+    related = RelationDraft(
+        to_item_id=other.id, kind=RelationKind.SHARES_CONTRACT, reason="the API"
+    )
+    for target, label, relations in ((goal, "api", (related,)), (other, "ui", ())):
+        request = SeatRequest(
+            goal_id=target.id,
+            label=label,
+            session=f"session-{label}-0001",
+            client=Client.CODE,
+            relations=relations,
+        )
+        join(store, project.id, request)
+    sent = post(
+        store,
+        project.id,
+        "session-api-0001",
+        MessageRequest(to_label="ui", title="changed", body="the shape"),
+    )
+    open_message(store, project.id, "session-ui-0001", sent.id)
 
 
 def _rows(conn: sqlite3.Connection, project_id: int) -> dict[str, int]:

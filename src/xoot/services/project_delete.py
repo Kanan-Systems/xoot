@@ -42,6 +42,10 @@ _TABLES = {
 # Children before parents; deferred foreign keys cover the cycles.
 _DELETE_ORDER = (
     "confirm_token",
+    "board_read",
+    "board_message",
+    "goal_relation",
+    "board_seat",
     "event",
     "item_alias",
     "decision",

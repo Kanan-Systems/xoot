@@ -9,10 +9,13 @@ from dataclasses import dataclass
 import pytest
 
 from xoot.exceptions.invalid_id_error import InvalidIdError
+from xoot.models.board.message_request import MessageRequest
+from xoot.models.board.seat_request import SeatRequest
 from xoot.models.decision.decision import Decision
 from xoot.models.decision.decision_create import DecisionCreate
 from xoot.models.decision.decision_update import DecisionUpdate
 from xoot.models.event.actor import Actor
+from xoot.models.event.client import Client
 from xoot.models.event.entity_type import EntityType
 from xoot.models.event.redactable_field import RedactableField
 from xoot.models.event.write_context import WriteContext
@@ -29,6 +32,8 @@ from xoot.models.workflow.workflow_definition import WorkflowDefinition
 from xoot.services import (
     backlog_push_service,
     backlog_service,
+    board_messages,
+    board_seats,
     bulk_service,
     decision_service,
     item_service,
@@ -58,6 +63,16 @@ class Env:
 
 
 type Call = Callable[[Store, Env, object], object]
+
+SESSION = "session-id-check"
+
+
+def _seat_request(env: Env) -> SeatRequest:
+    """A valid seat request; only the argument under test is wrong."""
+    return SeatRequest(
+        goal_id=env.batch.id, label="backend", session=SESSION, client=Client.CODE
+    )
+
 
 CALLS: dict[str, Call] = {
     "add_alias.project_id": lambda s, e, v: project_service.add_alias(
@@ -142,6 +157,21 @@ CALLS: dict[str, Call] = {
     ),
     "redact_field.entity_id": lambda s, e, v: redaction_service.redact_field(
         s, EntityType.ITEM, v, RedactableField.TITLE, e.user
+    ),
+    "board_join.project_id": lambda s, e, v: board_seats.join(s, v, _seat_request(e)),
+    "board_leave.project_id": lambda s, e, v: board_seats.leave(s, v, SESSION),
+    "board_post.project_id": lambda s, e, v: board_messages.post(
+        s, v, SESSION, MessageRequest(title="t", body="b")
+    ),
+    "board_open.project_id": lambda s, e, v: board_messages.open_message(
+        s, v, SESSION, 1
+    ),
+    "board_open.message_id": lambda s, e, v: board_messages.open_message(
+        s, e.batch.project_id, SESSION, v
+    ),
+    "board_ack.project_id": lambda s, e, v: board_messages.ack(s, v, SESSION, [1]),
+    "board_ack.message_id": lambda s, e, v: board_messages.ack(
+        s, e.batch.project_id, SESSION, [1, v]
     ),
 }
 

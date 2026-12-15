@@ -356,6 +356,9 @@ cookie, and writes also need the dashboard's own Origin. See
   project).
 - **Decisions** (locked, deferred, superseded) belong to the goal, batch or
   subtask they were made on.
+- The **shared board** lets parallel conversations on one project (backend
+  and frontend, say) take a seat on their goal, record how their goals
+  relate and why, and leave each other messages they read when told.
 
 Details: [Concepts](docs/concepts.md) and [Workflow](docs/workflow.md).
 
@@ -406,9 +409,13 @@ left:
    started after the install, and `xoot-mcp --version` prints the version
    they run.
 
-**Migration:** 1.1.0 migrates the database to schema version 4 (it lets
-`xoot project delete` remove a project's history) and first copies it to
-`xoot.db.pre-v4`. A server still running 1.0 then refuses the database
+**Migration:** 1.2.0 migrates the database to schema version 5 (the
+shared board's tables) and first copies it to `xoot.db.pre-v5`. A server
+still running 1.1 then refuses the database: stop it as above.
+
+1.1.0 migrated the database to schema version 4 (it lets
+`xoot project delete` remove a project's history) and first copied it to
+`xoot.db.pre-v4`. A server still running 1.0 then refused the database
 with `database schema version 4 is newer than supported 3`: stop it as
 above.
 

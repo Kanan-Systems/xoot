@@ -85,6 +85,15 @@ paste mode) and build in Claude Code. Both work on the same goal at once.
 - Back in the planning chat, the next brief shows the progress, what open
   backlog blocks, and the captures to triage.
 
+## Two coding conversations side by side
+
+When a backend and a frontend conversation run at once, each takes a seat
+on its own goal (`board_join`, labels `backend` and `frontend`) and records
+how the goals relate, such as `shares_contract` with the API shape as the
+reason. When the backend changes the contract, it posts one message to
+`frontend`; the frontend conversation reads it when it is next told it has
+unread messages, and answers only if it must.
+
 ## Paste round-trip tips
 
 - Paste the brief fresh for each exchange: its versions go stale as soon

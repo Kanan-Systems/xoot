@@ -11,6 +11,7 @@ masked, since those come from the caller.
 from pydantic import BaseModel, ValidationError
 
 from xoot.exceptions.backlog_error import BacklogError
+from xoot.exceptions.board_error import BoardError
 from xoot.exceptions.confirm_token_error import ConfirmTokenError
 from xoot.exceptions.cross_project_error import CrossProjectError
 from xoot.exceptions.decision_error import DecisionError
@@ -30,6 +31,9 @@ from xoot.exceptions.stored_data_error import StoredDataError
 from xoot.exceptions.unsafe_path_error import UnsafePathError
 from xoot.exceptions.version_conflict_error import VersionConflictError
 from xoot.exceptions.xoot_error import XootError
+from xoot.models.board.message_request import MessageRequest
+from xoot.models.board.relation_draft import RelationDraft
+from xoot.models.board.seat_request import SeatRequest
 from xoot.models.confirm.confirmation import Confirmation
 from xoot.models.decision.decision_changes_input import DecisionChangesInput
 from xoot.models.decision.decision_create import DecisionCreate
@@ -42,22 +46,25 @@ from xoot.models.item.item_draft import ItemDraft
 from xoot.models.item.item_update import ItemUpdate
 from xoot.models.item.tree_query import TreeQuery
 from xoot.server.schemas.bulk_item_input import BulkItemInput
+from xoot.server.schemas.relation_input import RelationInput
 from xoot.utils.keys import is_key
 
 # Every tool argument name; a test keeps this in step with the registered tools.
 TOOL_ARGUMENTS = frozenset(
     {
-        "at", "batch", "body", "changes", "confirm_token", "depth",
-        "expected_version", "found_on", "include_closed", "include_done",
-        "items", "key", "kind", "limit", "owner", "parent", "project", "root",
-        "status", "supersedes", "title",
+        "at", "batch", "board_token", "body", "changes", "confirm_token",
+        "depth", "expected_version", "found_on", "goal", "include_closed",
+        "include_done", "items", "key", "kind", "label", "limit", "message",
+        "messages", "owner", "parent", "project", "relations",
+        "reply_to", "root", "status", "supersedes", "title", "to",
     }
 )  # fmt: skip
 
 _VALIDATED_MODELS: tuple[type[BaseModel], ...] = (
     BulkCreate, BulkItem, BulkItemInput, Confirmation, DecisionChangesInput,
     DecisionCreate, DecisionUpdate, ItemChangesInput, ItemCreate, ItemDraft,
-    ItemUpdate, TreeQuery,
+    ItemUpdate, MessageRequest, RelationDraft, RelationInput, SeatRequest,
+    TreeQuery,
 )  # fmt: skip
 
 KNOWN_FIELDS = TOOL_ARGUMENTS | frozenset(
@@ -94,7 +101,8 @@ _REASONS: dict[type[XootError], str] = {
 # StoredDataError adds a table and column name and a stored value it shows
 # only when token-like (repositories/stored_row.py).
 _DETAILED: tuple[type[XootError], ...] = (
-    BacklogError, ConfirmTokenError, DecisionError, LegacyDatabaseError,
+    BacklogError, BoardError, ConfirmTokenError, DecisionError,
+    LegacyDatabaseError,
     OpenChildrenError, PlanSizeError, QualifierError, StoredDataError,
 )  # fmt: skip
 
