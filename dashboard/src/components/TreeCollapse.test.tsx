@@ -8,6 +8,7 @@ import { storageKey } from '../lib/collapsed.ts';
 import { mockApi, projectRoutes, treeView } from '../test/api.ts';
 import {
   B1,
+  B1_BACKLOG,
   B2,
   entry,
   G1,
@@ -229,5 +230,60 @@ describe('folding the project backlog', () => {
       );
     });
     await absent(P_BACKLOG);
+  });
+});
+
+describe('folding a goal or batch backlog', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    mockReactFlowDom();
+    mockApi(projectRoutes());
+  });
+
+  it('a batch folds its own backlog only, and the choice is stored', async () => {
+    renderApp('/x/tree');
+    await flowNode(B1_BACKLOG);
+    const hide = screen.getByRole('button', {
+      name: `Hide the ${B1} backlog (1 open)`,
+    });
+    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(hide);
+    await absent(B1_BACKLOG);
+    await flowNode(G1_BACKLOG);
+    await flowNode(P_BACKLOG);
+    expect(
+      screen.getByRole('button', { name: `Show the ${B1} backlog (1 open)` }),
+    ).toHaveTextContent('▸ 1 backlog');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(localStorage.getItem(storageKey('x'))).toBe(
+      JSON.stringify([`${B1}@backlog:folded`]),
+    );
+  });
+
+  it('a collapsed goal offers no backlog button of its own', async () => {
+    renderApp('/x/tree');
+    await flowNode(G1_BACKLOG);
+    expect(
+      screen.getByRole('button', { name: `Hide the ${G1} backlog (1 open)` }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Collapse ${G1}` }));
+    await absent(G1_BACKLOG);
+    expect(screen.queryByRole('button', { name: /the goal-1 backlog/ })).toBeNull();
+  });
+
+  it('pruning keeps the markers of items that exist and drops the rest', async () => {
+    localStorage.setItem(
+      storageKey('x'),
+      JSON.stringify([`${G1}@backlog:folded`, 'goal-9@backlog:folded']),
+    );
+    renderApp('/x/tree');
+    await flowNode(B1_BACKLOG);
+    await waitFor(() => {
+      expect(localStorage.getItem(storageKey('x'))).toBe(
+        JSON.stringify([`${G1}@backlog:folded`]),
+      );
+    });
+    await absent(G1_BACKLOG);
   });
 });

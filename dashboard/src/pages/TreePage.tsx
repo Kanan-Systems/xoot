@@ -19,13 +19,11 @@ import { useCollapsed } from '../hooks/useCollapsed.ts';
 import { useDrawer } from '../hooks/useDrawer.ts';
 import { useTitles } from '../hooks/useTitles.ts';
 import {
-  flipProjectBacklog,
-  PROJECT_BACKLOG,
-  PROJECT_BACKLOG_FOLDED,
-  PROJECT_BACKLOG_OPEN,
-  projectBacklogFolded,
-  projectBacklogOpen,
-} from '../lib/projectBacklog.ts';
+  flipBacklog,
+  foldedBacklogs,
+  liveMarkers,
+  toggledHolder,
+} from '../lib/backlogFold.ts';
 import { PARAM, withParam } from '../lib/search.ts';
 import { blockedCounts, countByOwner } from '../lib/tree.ts';
 
@@ -50,28 +48,28 @@ export function TreePage() {
   useEffect(() => {
     if (complete !== null) {
       const keys = new Set(complete.nodes.map((entry) => entry.item.key));
-      // The project backlog's markers name no item; they are always kept.
-      keys.add(PROJECT_BACKLOG_FOLDED);
-      keys.add(PROJECT_BACKLOG_OPEN);
+      // A backlog marker names no item; it is kept while its holder exists.
+      liveMarkers([...keys]).forEach((marker) => keys.add(marker));
       prune(keys);
     }
   }, [complete, prune]);
   const entries = tree.data?.nodes ?? NO_ENTRIES;
-  const backlogFolded = projectBacklogFolded(
-    collapsed.keys,
-    projectBacklogOpen(entries),
+  const foldedBacklog = useMemo(
+    () => foldedBacklogs(entries, collapsed.keys),
+    [entries, collapsed.keys],
   );
   const { toggle, replace } = collapsed;
   const onToggle = useCallback(
     (key: string) => {
-      if (key === PROJECT_BACKLOG) {
-        const flip = flipProjectBacklog(backlogFolded);
-        replace(flip.remove, flip.add);
-      } else {
+      const holder = toggledHolder(key);
+      if (holder === null) {
         toggle(key);
+      } else {
+        const flip = flipBacklog(holder, foldedBacklog.has(holder));
+        replace(flip.remove, flip.add);
       }
     },
-    [backlogFolded, replace, toggle],
+    [foldedBacklog, replace, toggle],
   );
   const moving = useTreeMove(project, entries, titles, setNotice);
   // A double-click also clicked, opening the drawer: arming closes it again
@@ -140,7 +138,7 @@ export function TreePage() {
             onFocus={onFocus}
             onShowDone={onShowDone}
             onToggle={onToggle}
-            projectBacklogFolded={backlogFolded}
+            foldedBacklog={foldedBacklog}
             armed={moving.state.armed}
             held={moving.state.pending?.item.key ?? null}
             onArm={onArm}

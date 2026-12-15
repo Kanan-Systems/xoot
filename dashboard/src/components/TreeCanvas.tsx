@@ -50,10 +50,10 @@ export interface TreeCanvasProps {
   onOpen: (key: string) => void;
   onFocus: (key: string) => void;
   onShowDone: () => void;
-  // A goal or batch key, or PROJECT_BACKLOG for the project-level backlog.
+  // A goal or batch key, or a backlog toggle key (backlogToggle).
   onToggle: (key: string) => void;
-  // Whether the project-level backlog is folded into the project node.
-  projectBacklogFolded?: boolean;
+  // The holders whose backlog is folded into them (backlogFold.ts).
+  foldedBacklog?: ReadonlySet<string>;
   // The armed node (the only one that can be dragged) and the node whose
   // drop waits for confirmation (drawn where it was dropped).
   armed?: string | null;
@@ -66,6 +66,8 @@ export interface TreeCanvasProps {
 }
 
 const NOTHING = () => undefined;
+// Stable, so a canvas without folds does not rebuild its graph every render.
+const NO_FOLDS: ReadonlySet<string> = new Set();
 const ACCEPT = () => null;
 
 export const ARMED_HINT = 'Drag it onto a new parent; Esc cancels.';
@@ -99,7 +101,7 @@ function arm(nodes: FlowNode[], armed: string | null): FlowNode[] {
 export function TreeCanvas(props: TreeCanvasProps) {
   const { entries, rootKey, project, decisionCounts, blocked, showDone, collapsed } =
     props;
-  const { projectBacklogFolded = false } = props;
+  const { foldedBacklog = NO_FOLDS } = props;
   const { onOpen, onFocus, onShowDone, onToggle } = props;
   const { armed = null, held = null, onArm = ACCEPT, onDisarm = NOTHING } = props;
   const drag = useTreeDrag(props.onDrop ?? ACCEPT);
@@ -114,7 +116,7 @@ export function TreeCanvas(props: TreeCanvasProps) {
         decisionCounts,
         blocked,
         collapsed,
-        projectBacklogFolded,
+        foldedBacklog,
       }),
     [
       entries,
@@ -124,7 +126,7 @@ export function TreeCanvas(props: TreeCanvasProps) {
       decisionCounts,
       blocked,
       collapsed,
-      projectBacklogFolded,
+      foldedBacklog,
     ],
   );
   const laidOut = useMemo(() => toFlow(graph), [graph]);

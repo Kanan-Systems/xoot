@@ -3,10 +3,9 @@
 // Tree entries arrive in pre-order, so a parent is always seen before its
 // children.
 import type { BlockedEntry, ItemSummary, TreeEntry } from '../api/types.gen.ts';
-import { isProjectBacklog, projectBacklogOpen } from './projectBacklog.ts';
+import { backlogCounts, backlogHolder, PROJECT_ID } from './backlogFold.ts';
 
-// Keys never contain '@', so the project node cannot collide with an item.
-export const PROJECT_ID = '@project';
+export { PROJECT_ID } from './backlogFold.ts';
 
 export type Closed = 'done' | 'dropped';
 export type HiddenCounts = Readonly<Partial<Record<Closed, number>>>;
@@ -133,22 +132,24 @@ export interface Fold {
   collapsed: boolean;
 }
 
-export type ItemNodeData = {
-  item: ItemSummary;
-  hidden: HiddenCounts;
-  // null for kinds that do not fold.
-  fold: Fold | null;
-  decisions: number;
-  blocked: Blocked | null;
-};
-
-// The project-level backlog's fold: how many items it has (any category),
-// how many are open, and whether they are folded away.
+// A backlog group's fold: how many items it has (any category), how many
+// are open, and whether they are folded away into their holder.
 export interface BacklogFold {
   total: number;
   open: number;
   folded: boolean;
 }
+
+export type ItemNodeData = {
+  item: ItemSummary;
+  hidden: HiddenCounts;
+  // null for kinds that do not fold.
+  fold: Fold | null;
+  // null when no backlog sits on the item.
+  backlog: BacklogFold | null;
+  decisions: number;
+  blocked: Blocked | null;
+};
 
 export type ProjectNodeData = {
   name: string;
@@ -182,9 +183,9 @@ export interface GraphOptions {
   blocked: ReadonlyMap<string, number>;
   // Goal and batch keys the viewer collapsed; none when absent.
   collapsed?: ReadonlySet<string>;
-  // Fold the project-level backlog into the project node; project-root
-  // tree only.
-  projectBacklogFolded?: boolean;
+  // The holders (goal and batch keys, PROJECT_ID) whose backlog is folded
+  // into them; none when absent.
+  foldedBacklog?: ReadonlySet<string>;
 }
 
 export function childCounts(
@@ -208,8 +209,11 @@ export function buildGraph(
 ): Graph {
   const { rootKey } = options;
   const whole = rootKey === null ? entries : subtree(entries, rootKey);
-  const foldBacklog = rootKey === null && options.projectBacklogFolded === true;
-  const scoped = foldBacklog ? whole.filter((e) => !isProjectBacklog(e)) : whole;
+  const foldedBacklog = options.foldedBacklog ?? new Set<string>();
+  const scoped = whole.filter((entry) => {
+    const holder = backlogHolder(entry);
+    return holder === null || !foldedBacklog.has(holder);
+  });
   const collapsed = options.collapsed ?? new Set<string>();
   const folded = new Set(
     scoped
@@ -217,9 +221,15 @@ export function buildGraph(
       .map((entry) => entry.item.key),
   );
   const { visible, hidden } = collapseDone(scoped, options.showDone, rootKey, folded);
-  const backlog = openBacklog(scoped);
-  const children = childCounts(scoped);
-  const open = childCounts(scoped, true);
+  // Counted on the whole tree, so folding a backlog changes no count.
+  const backlogs = backlogCounts(whole);
+  const backlogFold = (holder: string): BacklogFold | null => {
+    const count = backlogs.get(holder);
+    return count === undefined ? null : { ...count, folded: foldedBacklog.has(holder) };
+  };
+  const backlog = openBacklog(whole);
+  const children = childCounts(whole);
+  const open = childCounts(whole, true);
   const shown = new Set(visible.map((entry) => entry.item.key));
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
@@ -231,11 +241,7 @@ export function buildGraph(
       data: {
         ...options.project,
         hidden: hidden.get(PROJECT_ID) ?? {},
-        backlog: {
-          total: whole.filter(isProjectBacklog).length,
-          open: projectBacklogOpen(whole),
-          folded: foldBacklog,
-        },
+        backlog: backlogFold(PROJECT_ID) ?? { total: 0, open: 0, folded: false },
       },
     });
   }
@@ -254,6 +260,7 @@ export function buildGraph(
               collapsed: folded.has(key),
             }
           : null,
+        backlog: backlogFold(key),
         decisions: options.decisionCounts.get(key) ?? 0,
         blocked: blockedOf(entry.item, options.blocked, backlog),
       },

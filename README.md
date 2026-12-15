@@ -306,9 +306,10 @@ one-time code instead of the token. `xoot dashboard` honours `--db`.
 
 **Tree.** Goals, batches and subtasks with their backlog. Done and dropped
 work stays hidden until "Show done and dropped"; focus on a goal or batch,
-collapse branches, add a **New goal**. The project node folds the
-project-level backlog into one "▸ N backlog" button; past five open items
-it starts folded, and your choice is remembered per project. Clicking an item opens its drawer:
+collapse branches, add a **New goal**. The project node, and every goal and
+batch with backlog on it, folds that backlog into one "▸ N backlog" button;
+past five open items a group starts folded, and your choices are remembered
+per project. Clicking an item opens its drawer:
 edit title, state and body, add the child kind, capture backlog, move a
 batch or subtask ("Move to…"), record a decision. To drag, double-click a
 batch or subtask to arm it, then drop it on its new parent.

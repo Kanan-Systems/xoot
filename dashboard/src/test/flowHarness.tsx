@@ -55,6 +55,7 @@ export function flowItem(
         kind === 'goal' || kind === 'batch'
           ? { children: 1, open: 1, collapsed }
           : null,
+      backlog: null,
       decisions: 0,
       blocked: null,
     },

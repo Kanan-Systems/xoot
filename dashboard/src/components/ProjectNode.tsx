@@ -1,12 +1,12 @@
 // The root of the project-root tree: every goal and every project-level
-// backlog item hangs from it. It only draws, apart from one button that
-// folds the project-level backlog away; folded, it says how many open items
-// it hides. The drawer is for items.
+// backlog item hangs from it. It only draws, apart from the button that
+// folds the project-level backlog away (BacklogToggle). The drawer is for
+// items.
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import type { MouseEvent } from 'react';
 
-import { PROJECT_BACKLOG } from '../lib/projectBacklog.ts';
+import { backlogToggle, PROJECT_ID } from '../lib/backlogFold.ts';
 import type { ProjectNodeData } from '../lib/tree.ts';
+import { BacklogToggle } from './BacklogToggle.tsx';
 import { HiddenBadges } from './HiddenBadges.tsx';
 import { useNodeActions } from './nodeActions.ts';
 
@@ -14,12 +14,6 @@ export type ProjectFlowNode = Node<ProjectNodeData, 'project'>;
 
 export function ProjectNode({ data }: NodeProps<ProjectFlowNode>) {
   const actions = useNodeActions();
-  const { backlog } = data;
-  const open = String(backlog.open);
-  const toggle = (event: MouseEvent) => {
-    event.stopPropagation();
-    actions.toggle(PROJECT_BACKLOG);
-  };
   return (
     <div className="node node-project">
       <div className="node-card">
@@ -31,17 +25,14 @@ export function ProjectNode({ data }: NodeProps<ProjectFlowNode>) {
         </span>
         <span className="node-meta">
           <span className="key">{data.prefix}</span>
-          {backlog.total > 0 && (
-            <button
-              type="button"
-              className="node-toggle"
-              title={`${open} open project backlog`}
-              aria-expanded={!backlog.folded}
-              aria-label={`${backlog.folded ? 'Show' : 'Hide'} the project backlog (${open} open)`}
-              onClick={toggle}
-            >
-              {backlog.folded ? `▸ ${open} backlog` : '▾ backlog'}
-            </button>
+          {data.backlog.total > 0 && (
+            <BacklogToggle
+              fold={data.backlog}
+              owner="project"
+              onToggle={() => {
+                actions.toggle(backlogToggle(PROJECT_ID));
+              }}
+            />
           )}
         </span>
       </div>

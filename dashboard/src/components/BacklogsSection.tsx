@@ -1,7 +1,7 @@
 // The backlog view, laid out like the Decisions tab: one indented staircase
 // of collapsible headings, each goal (its own backlog, then a heading per
 // batch under it), then the project backlog. Groups start expanded, except
-// a project backlog longer than PROJECT_BACKLOG_FOLD_OVER, which starts
+// a project backlog longer than BACKLOG_FOLD_OVER, which starts
 // folded; what a viewer collapses is kept per project in browser storage.
 // Collapse all and Expand all set every heading at once.
 // What a cover or push did is announced above the groups, since its row
@@ -10,17 +10,18 @@ import { useState } from 'react';
 
 import type { BacklogRow, BacklogView } from '../api/types.gen.ts';
 import {
+  backlogFolded,
+  flipBacklog,
+  PROJECT_BACKLOG_FOLDED,
+  PROJECT_BACKLOG_OPEN,
+  PROJECT_ID,
+} from '../lib/backlogFold.ts';
+import {
   backlogTree,
   goalCount,
   PROJECT_GROUP,
   type BacklogFilter,
 } from '../lib/backlogGroups.ts';
-import {
-  flipProjectBacklog,
-  PROJECT_BACKLOG_FOLDED,
-  PROJECT_BACKLOG_OPEN,
-  projectBacklogFolded,
-} from '../lib/projectBacklog.ts';
 import { labelOf, type Titles } from '../lib/titles.ts';
 import { BacklogList } from './BacklogList.tsx';
 import { CollapsibleGroup } from './CollapsibleGroup.tsx';
@@ -39,7 +40,7 @@ interface BacklogsSectionProps {
 // Before 1.1 a collapsed project group was stored as PROJECT_GROUP; it still
 // reads as folded, and every explicit choice now replaces it.
 function projectFolded(collapsed: ReadonlySet<string>, open: number): boolean {
-  return collapsed.has(PROJECT_GROUP) || projectBacklogFolded(collapsed, open);
+  return collapsed.has(PROJECT_GROUP) || backlogFolded(collapsed, PROJECT_ID, open);
 }
 
 function Label({ itemKey, titles }: { itemKey: string; titles: Titles }) {
@@ -85,7 +86,7 @@ export function BacklogsSection(props: BacklogsSectionProps) {
     depth: 2,
     open: !folded,
     onToggle: () => {
-      const flip = flipProjectBacklog(folded);
+      const flip = flipBacklog(PROJECT_ID, folded);
       onReplace([...flip.remove, PROJECT_GROUP], flip.add);
     },
     className: 'backlog-group',

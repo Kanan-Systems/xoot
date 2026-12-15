@@ -4,19 +4,23 @@
 // shows as colour, icon and state name together. A backlog item has its own
 // icon, word and dashed card. A goal or batch held open by backlog says so,
 // with a hint of where to cover or push it. A goal or batch with children
-// folds them away; folded, it says how many open ones it hides, if any.
+// folds them away; folded, it says how many open ones it hides, if any. The
+// backlog sitting on a goal or batch folds on its own, while its holder is
+// expanded.
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import type { MouseEvent } from 'react';
 
+import { backlogToggle } from '../lib/backlogFold.ts';
 import { categoryClass, categoryGlyph, KIND, truncate } from '../lib/display.ts';
 import { blockedHint, blockedLine, type ItemNodeData } from '../lib/tree.ts';
+import { BacklogToggle } from './BacklogToggle.tsx';
 import { HiddenBadges } from './HiddenBadges.tsx';
 import { useNodeActions } from './nodeActions.ts';
 
 export type ItemFlowNode = Node<ItemNodeData, 'item'>;
 
 export function ItemNode({ data }: NodeProps<ItemFlowNode>) {
-  const { item, hidden, fold, decisions, blocked } = data;
+  const { item, hidden, fold, backlog, decisions, blocked } = data;
   const actions = useNodeActions();
   const kind = KIND[item.kind];
   const category = categoryGlyph(item.category);
@@ -80,6 +84,15 @@ export function ItemNode({ data }: NodeProps<ItemFlowNode>) {
             >
               {!fold.collapsed ? '▾' : fold.open > 0 ? `▸ ${String(fold.open)}` : '▸'}
             </button>
+          )}
+          {backlog !== null && fold?.collapsed !== true && (
+            <BacklogToggle
+              fold={backlog}
+              owner={item.key}
+              onToggle={() => {
+                actions.toggle(backlogToggle(item.key));
+              }}
+            />
           )}
         </span>
         {blocked !== null && hint !== null && (

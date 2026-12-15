@@ -25,7 +25,14 @@ function flowNode(summary: ItemSummary, x = 0, y = 0): FlowNode {
     type: 'item',
     position: { x, y },
     measured: { width: 200, height: 60 },
-    data: { item: summary, hidden: {}, fold: null, decisions: 0, blocked: null },
+    data: {
+      item: summary,
+      hidden: {},
+      fold: null,
+      backlog: null,
+      decisions: 0,
+      blocked: null,
+    },
   };
 }
 

@@ -4,6 +4,16 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [Unreleased]
+
+### Added
+
+- Dashboard, Tree tab: every goal and batch with backlog on it gets the same
+  "▸ N backlog" button as the project node, so backlog folds at every
+  level. Each group starts folded past five open items, and each choice is
+  remembered per project. Choices stored by 1.1.0 for the project backlog
+  still apply.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

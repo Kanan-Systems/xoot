@@ -44,7 +44,7 @@ function renderNode(data: ItemFlowNode['data'], focus = vi.fn(), showDone = vi.f
   return { focus, showDone, outer };
 }
 
-const BASE = { hidden: {}, fold: null, decisions: 0, blocked: null };
+const BASE = { hidden: {}, fold: null, backlog: null, decisions: 0, blocked: null };
 
 describe('ItemNode', () => {
   it('shows the key, kind icon, title and state with its category icon', () => {
