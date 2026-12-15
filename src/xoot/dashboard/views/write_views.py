@@ -64,7 +64,8 @@ from xoot.services.backlog_service import capture, cover
 from xoot.services.confirm_service import issue_token
 from xoot.services.decision_service import create_decision, update_decision
 from xoot.services.item_service import create_item, update_item_in
-from xoot.services.project_service import overview, rename_project
+from xoot.services.project_reads import overview
+from xoot.services.project_service import rename_project
 from xoot.services.write_scope import WriteScope
 from xoot.store.store import Store
 

@@ -16,7 +16,7 @@ dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
 
-Status: 1.0.0, the first public release. Changes per release:
+Status: 1.1.0. Changes per release:
 [CHANGELOG.md](CHANGELOG.md).
 
 ## How the pieces fit
@@ -63,8 +63,10 @@ xoot --version
 
 `install.sh` runs `uv tool install --reinstall` with the Python from
 `.python-version` and the versions pinned in `uv.lock`, checks `xoot
---version`, offers the Claude Code plugin (skipped if xoot is already
-registered either way) and on WSL prints the Claude Desktop entry. It never
+--version`, offers the Claude Code plugin (when `xoot@xoot` is already
+installed it offers to refresh it instead, and enables it if it was
+disabled; skipped if xoot is registered another way) and on WSL prints the
+Claude Desktop entry. It never
 uses sudo, downloads nothing itself and edits no rc or Windows files. Keep
 the checkout in place: the plugin marketplace and the uv install point at
 it; after moving it, run `install.sh` again. `xoot` and `xoot-mcp` land in
@@ -136,6 +138,26 @@ it both ways serves every tool twice.
    your projects and the database file the server uses.
 
 ### Claude Desktop
+
+On Linux, Desktop starts `xoot-mcp` directly. Its config file is
+`~/.config/Claude/claude_desktop_config.json`; quit Desktop before editing
+it, because a running Desktop rewrites the file. Add the `xoot` entry
+inside `"mcpServers"` (create that object if the file has none), with the
+absolute path `command -v xoot-mcp` prints, then start Desktop again:
+
+```json
+{
+  "mcpServers": {
+    "xoot": {
+      "command": "/home/you/.local/bin/xoot-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Keep every other key the file already holds. As on Windows, pass the
+project (prefix or alias) in every Desktop chat.
 
 On Windows the server runs inside WSL, and Desktop starts it through
 `wsl.exe`.
@@ -247,6 +269,7 @@ on goal-1/batch-1 (batch backlog)
 ```sh
 xoot project list                                     # every project and the database in use
 xoot project rename --project csv --name "CSV toolkit" --yes   # never the prefix
+xoot project delete csv                               # type the prefix to confirm; backs up first
 xoot workflow export --project csv -o workflow.toml   # the state names, as TOML
 xoot redact goal-1/batch-1/backlog-1 body --project csv   # clears a field and its history
 xoot db stats                                         # schema version, sizes, row counts
@@ -283,7 +306,9 @@ one-time code instead of the token. `xoot dashboard` honours `--db`.
 
 **Tree.** Goals, batches and subtasks with their backlog. Done and dropped
 work stays hidden until "Show done and dropped"; focus on a goal or batch,
-collapse branches, add a **New goal**. Clicking an item opens its drawer:
+collapse branches, add a **New goal**. The project node folds the
+project-level backlog into one "▸ N backlog" button; past five open items
+it starts folded, and your choice is remembered per project. Clicking an item opens its drawer:
 edit title, state and body, add the child kind, capture backlog, move a
 batch or subtask ("Move to…"), record a decision. To drag, double-click a
 batch or subtask to arm it, then drop it on its new parent.
@@ -291,7 +316,8 @@ batch or subtask to arm it, then drop it on its new parent.
 ![An item's drawer in edit mode](docs/screenshots/drawer.png)
 
 **Backlog.** Open backlog grouped goal > batch, then the project backlog,
-filterable by goal and batch. **Cover** turns an item into a subtask in a
+filterable by goal and batch. **Collapse all** and **Expand all** fold every
+group at once; a project backlog of more than five items starts folded. **Cover** turns an item into a subtask in a
 batch you choose; **Push up** moves it one level up.
 
 ![The Backlog tab: open backlog grouped by goal and batch](docs/screenshots/backlog.png)
@@ -339,7 +365,8 @@ What you still do by hand:
 - [ ] Install uv; clone xoot, check out the latest tag, run `./install.sh`.
 - [ ] Put `uv tool dir --bin` on your PATH if the installer warns.
 - [ ] Run `xoot init --prefix <prefix>` once per project directory.
-- [ ] Claude Desktop: add the printed entry, then fully quit (Task Manager)
+- [ ] Claude Desktop: add the `xoot` entry (printed by the installer on
+      WSL; see [Claude Desktop](#claude-desktop) on Linux), then fully quit
       and restart it.
 - [ ] `XDG_DATA_HOME` set: add `"--db", "<path>/xoot/xoot.db"` to Desktop's
       `args`, and start Claude Code from a shell where it is set
@@ -378,8 +405,14 @@ left:
    started after the install, and `xoot-mcp --version` prints the version
    they run.
 
-**Migration:** 0.4.0 migrates an existing database to schema version 3 and
-first copies it to `xoot.db.pre-v3` beside it (mode 0600; only the newest
+**Migration:** 1.1.0 migrates the database to schema version 4 (it lets
+`xoot project delete` remove a project's history) and first copies it to
+`xoot.db.pre-v4`. A server still running 1.0 then refuses the database
+with `database schema version 4 is newer than supported 3`: stop it as
+above.
+
+0.4.0 migrated an existing database to schema version 3 and
+first copied it to `xoot.db.pre-v3` beside it (mode 0600; only the newest
 such copy is kept). There is no downgrade without that copy: an older xoot
 refuses the migrated file with `database schema version 3 is newer than
 supported 2`. Databases from xoot 0.2 or earlier are refused and cannot be

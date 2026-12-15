@@ -88,6 +88,12 @@
   gap: 0.5rem 1.25rem;
 }
 
+.group-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
 .action {
   display: inline-block;
   margin: 0.25rem 0 0.5rem;

@@ -12,7 +12,7 @@ import pytest
 from xoot.models.event.entity_type import EntityType
 from xoot.models.project.project import Project
 from xoot.repositories.event import event_db
-from xoot.services.project_service import get_project
+from xoot.services.project_reads import get_project
 from xoot.services.redaction_service import REDACTED
 from xoot.store.store import Store
 

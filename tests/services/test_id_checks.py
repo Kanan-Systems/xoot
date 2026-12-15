@@ -32,6 +32,7 @@ from xoot.services import (
     bulk_service,
     decision_service,
     item_service,
+    project_reads,
     project_service,
     redaction_service,
     subtree_service,
@@ -65,7 +66,7 @@ CALLS: dict[str, Call] = {
     "add_path.project_id": lambda s, e, v: project_service.add_path(
         s, v, "/new", e.ctx
     ),
-    "get_project.project_id": lambda s, e, v: project_service.get_project(s, v),
+    "get_project.project_id": lambda s, e, v: project_reads.get_project(s, v),
     "create_item.project_id": lambda s, e, v: item_service.create_item(
         s, v, ItemCreate(kind=ItemKind.GOAL, title="t"), e.ctx
     ),

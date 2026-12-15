@@ -1,6 +1,7 @@
-"""The text forms of `xoot project list` and a single project."""
+"""The text forms of `xoot project list`, a single project and a delete."""
 
 from xoot.cli.render.text import clean, table
+from xoot.models.project.project_deletion import ProjectDeletion
 from xoot.server.schemas.project_entry import ProjectEntry
 from xoot.server.schemas.projects_list_output import ProjectsListOutput
 
@@ -58,3 +59,26 @@ def project_lines(entry: ProjectEntry) -> list[str]:
         f"aliases: {', '.join(entry.aliases) or '-'}",
         f"paths: {', '.join(clean(path) for path in entry.paths) or '-'}",
     ]
+
+
+def render_deletion(result: ProjectDeletion) -> str:
+    """
+    Render a project delete without any content.
+
+    Args:
+        - result (ProjectDeletion): the delete.
+
+    Returns:
+        - text (str): the prefix, the rows removed and the backup file.
+    """
+    removed = result.removed
+    lines = [
+        f"deleted project {result.key_prefix}: {removed.items} items, "
+        f"{removed.decisions} decisions, {removed.events} history events removed",
+        (
+            "no backup was taken"
+            if result.backup is None
+            else f"backup: {clean(result.backup)}"
+        ),
+    ]
+    return "\n".join(lines)

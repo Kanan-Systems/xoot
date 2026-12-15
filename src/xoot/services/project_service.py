@@ -5,9 +5,8 @@ workflow every new project starts with.
 Prefixes and aliases share one namespace (see project_names). Adding or
 removing an alias or path, and a rename, are recorded as events on the
 project. The key prefix never changes: stored keys and history rely on it.
+Reads are in project_reads; deleting a project is in project_delete.
 """
-
-import sqlite3
 
 from pydantic import TypeAdapter
 
@@ -17,7 +16,6 @@ from xoot.models.event.event_action import EventAction
 from xoot.models.event.write_context import WriteContext
 from xoot.models.fields import Alias, ProjectDir, Slug, Title
 from xoot.models.project.project import Project
-from xoot.models.project.project_overview import ProjectOverview
 from xoot.models.project.project_registration import ProjectRegistration
 from xoot.models.workflow.workflow_definition import WorkflowDefinition
 from xoot.repositories.project import project_alias_db, project_db, project_path_db
@@ -235,75 +233,3 @@ def rename_project(
             require_free_alias(conn, alias, project_id)
             project_alias_db.insert(conn, alias, project_id)
             scope.noted(project, EventAction.ADD_ALIAS, {"alias": alias})
-
-
-def get_project(store: Store, project_id: int) -> Project:
-    """
-    Fetch a project.
-
-    Args:
-        - store (Store): the database.
-        - project_id (int): project id.
-
-    Returns:
-        - project (Project): the project.
-
-    Raises:
-        - InvalidIdError: project_id is not an int id.
-        - NotFoundError: no such project.
-    """
-    check_id("project_id", project_id)
-    with store.read() as conn:
-        return require_project(conn, project_id)
-
-
-def get_overview(store: Store, project_id: int) -> ProjectOverview:
-    """
-    Fetch a project with its aliases and paths.
-
-    Args:
-        - store (Store): the database.
-        - project_id (int): project id.
-
-    Returns:
-        - overview (ProjectOverview): the project, its aliases and paths.
-
-    Raises:
-        - InvalidIdError: project_id is not an int id.
-        - NotFoundError: no such project.
-    """
-    check_id("project_id", project_id)
-    with store.read() as conn:
-        return overview(conn, require_project(conn, project_id))
-
-
-def list_projects(store: Store) -> list[ProjectOverview]:
-    """
-    List every project with its aliases and paths, by key prefix.
-
-    Args:
-        - store (Store): the database.
-
-    Returns:
-        - projects (list[ProjectOverview]): all projects, from one snapshot.
-    """
-    with store.read() as conn:
-        return [overview(conn, p) for p in project_db.list_all(conn)]
-
-
-def overview(conn: sqlite3.Connection, project: Project) -> ProjectOverview:
-    """
-    Gather a project's aliases and paths.
-
-    Args:
-        - conn (sqlite3.Connection): a connection inside a transaction.
-        - project (Project): the project.
-
-    Returns:
-        - overview (ProjectOverview): the project with its names and paths.
-    """
-    return ProjectOverview(
-        project=project,
-        aliases=tuple(project_alias_db.list_for_project(conn, project.id)),
-        paths=tuple(project_path_db.list_for_project(conn, project.id)),
-    )

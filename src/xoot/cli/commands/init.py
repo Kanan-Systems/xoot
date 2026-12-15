@@ -14,7 +14,8 @@ from xoot.cli.console import Console
 from xoot.cli.render.projects import render_project
 from xoot.models.project.project_registration import ProjectRegistration
 from xoot.server.brief import project_entry
-from xoot.services.project_service import get_overview, register_project
+from xoot.services.project_reads import get_overview
+from xoot.services.project_service import register_project
 from xoot.store.store import Store
 
 

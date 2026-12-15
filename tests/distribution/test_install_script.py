@@ -238,9 +238,51 @@ def test_constraints_file_is_removed_on_failure(sandbox: Sandbox) -> None:
     assert not list(sandbox.tmp.iterdir())
 
 
+def _listing(name: str, status: str) -> str:
+    """A `claude plugin list` entry in the shape the real command prints."""
+    return (
+        f"{OTHER_PLUGINS}\n\n  > {name}\n    Version: 0.3.0\n"
+        f"    Scope: user\n    Status: {status}\n\n  > other@elsewhere\n"
+        "    Status: disabled\n"
+    )
+
+
+REFRESH = [
+    "claude plugin marketplace update xoot",
+    "claude plugin update --scope user xoot@xoot",
+]
+
+
+def test_installed_plugin_is_refreshed(sandbox: Sandbox) -> None:
+    """An enabled xoot@xoot is updated in place, never installed again."""
+    result = sandbox.run("--yes", STUB_PLUGINS=_listing("xoot@xoot", "enabled"))
+    assert result.code == 0, result.err
+    assert result.calls[-2:] == REFRESH
+    assert "Restart Claude Code" in result.out
+    assert not any("plugin install" in call for call in result.calls)
+
+
+def test_disabled_plugin_is_refreshed_and_enabled(sandbox: Sandbox) -> None:
+    """A disabled xoot@xoot is also enabled; another entry's status is ignored."""
+    result = sandbox.run("--yes", STUB_PLUGINS=_listing("xoot@xoot", "disabled"))
+    assert result.code == 0, result.err
+    assert result.calls[-3:] == [
+        *REFRESH,
+        "claude plugin enable --scope user xoot@xoot",
+    ]
+
+
+def test_refresh_needs_a_yes(sandbox: Sandbox) -> None:
+    """Without a terminal or --yes nothing is refreshed; the commands are shown."""
+    result = sandbox.run(STUB_PLUGINS=_listing("xoot@xoot", "disabled"))
+    assert result.code == 0, result.err
+    assert result.calls[-1] == "claude plugin list"
+    assert "claude plugin update --scope user xoot@xoot" in result.out
+
+
 def test_existing_plugin_is_skipped(sandbox: Sandbox) -> None:
-    """A xoot plugin in claude plugin list means nothing else is registered."""
-    plugins = f"{OTHER_PLUGINS}\n  xoot@xoot"
+    """A xoot plugin from another marketplace means nothing else is registered."""
+    plugins = f"{OTHER_PLUGINS}\n  xoot@elsewhere"
     result = sandbox.run("--yes", STUB_PLUGINS=plugins)
     assert result.code == 0, result.err
     assert result.calls[-1] == "claude plugin list"

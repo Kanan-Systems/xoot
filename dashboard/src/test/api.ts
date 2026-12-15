@@ -165,7 +165,7 @@ export function itemView(key: string): ItemView {
   };
 }
 
-function row(
+export function row(
   key: string,
   level: BacklogRow['level'],
   parent: string | null,

@@ -14,7 +14,8 @@ from xoot.exceptions.integrity_violation_error import IntegrityViolationError
 from xoot.models.event.write_context import WriteContext
 from xoot.models.project.project import Project
 from xoot.models.project.project_registration import ProjectRegistration
-from xoot.services.project_service import add_alias, get_overview
+from xoot.services.project_reads import get_overview
+from xoot.services.project_service import add_alias
 from xoot.store.store import Store
 
 KEY_WORDS = "an alias must not look like an item or decision key"

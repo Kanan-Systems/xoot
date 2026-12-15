@@ -12,7 +12,8 @@ from xoot.models.event.write_context import WriteContext
 from xoot.models.project.project import Project
 from xoot.models.project.project_registration import ProjectRegistration
 from xoot.models.workflow.workflow_definition import WorkflowDefinition
-from xoot.services.project_service import add_alias, add_path, get_project
+from xoot.services.project_reads import get_project
+from xoot.services.project_service import add_alias, add_path
 from xoot.services.project_service import register_project as register
 from xoot.services.workflow_service import get_active_workflow
 from xoot.store.store import Store

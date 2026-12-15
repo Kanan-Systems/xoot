@@ -95,6 +95,7 @@ export function BacklogPage() {
                 filter={filter}
                 collapsed={collapsed.keys}
                 onToggle={collapsed.toggle}
+                onReplace={collapsed.replace}
               />
             </>
           );

@@ -4,8 +4,8 @@
 thing). Every write it makes is recorded as actor `user`, client `cli`,
 except `xoot paste apply`, which records `claude`, client `paste`.
 
-The CLI registers and renames projects, shows the tracker, and maintains
-the database. It cannot create items, and it cannot change an item's
+The CLI registers, renames and deletes projects, shows the tracker, and
+maintains the database. It cannot create items, and it cannot change an item's
 state or parent. Do that from a chat (MCP), the dashboard, or paste mode.
 `xoot redact` only clears a title or body, and `xoot workflow import` only
 moves items out of states it removes.
@@ -55,11 +55,13 @@ the message below, unless `--yes` is given:
 | `project remove-alias`, `project remove-path`, `project rename` | `Proceed? [y/N]` on stdin | `error: ConfirmationError: stdin is not a terminal; pass --yes to confirm` |
 | `workflow import` (only when the workflow changes) | `Proceed? [y/N]` on stdin | `error: ConfirmationError: stdin is not a terminal; pass --yes to confirm` |
 | `redact` | `Proceed? [y/N]` on stdin | `error: ConfirmationError: stdin is not a terminal; pass --yes to confirm` |
+| `project delete` | `Type <prefix> to confirm:` on stdin; only the exact key prefix confirms | `error: ConfirmationError: stdin is not a terminal; pass --yes to confirm` |
 | `paste apply` | `Apply? [y/N]` on the controlling terminal (`/dev/tty`), since stdin may hold the paste | `error: ConfirmationError: no controlling terminal to confirm on; pass --yes to confirm` (the plan is still printed) |
 
 No other command takes `--yes`.
 
-Declining a prompt (any answer but `y` or `yes`) writes nothing and exits 1,
+Declining a prompt (any answer but `y` or `yes`, or for `project delete`
+anything but the prefix) writes nothing and exits 1,
 the code of any refusal, with `error: ConfirmationError: aborted; nothing was
 written`.
 
@@ -72,7 +74,7 @@ Results go to stdout. Errors, warnings, plans and prompts go to stderr.
 | 0 | Success |
 | 1 | Refused: invalid input or a rule the tracker enforces |
 | 2 | Usage error (as argparse reports it) |
-| 3 | The database could not be used: an unsafe path, a failed open, a busy database, stored data this version cannot read, or a redaction whose purge did not complete; also `xoot dashboard` when its port cannot be bound |
+| 3 | The database could not be used: an unsafe path, a failed open, a busy database, stored data this version cannot read, or a redaction or project delete whose purge did not complete; also `xoot dashboard` when its port cannot be bound |
 
 Every command opens the database first, and creates and migrates it if
 needed, even one that only reads.
@@ -112,6 +114,7 @@ a letter; no dashes` (exit 1).
 | `add-path PATH` | Add a directory | `--project` |
 | `remove-path PATH` | Remove a directory | `--project`, `--yes` |
 | `rename [PROJECT]` | Change the display name and/or add an alias; never the prefix. Name the project once: as `PROJECT` or with `--project` | `--project`, `--name NAME`, `--alias ALIAS` (one), `--yes` |
+| `delete PROJECT` | Delete a project with its items, decisions, history, aliases and paths. `PROJECT` is required: a delete never uses the working directory | `--no-backup`, `--yes` |
 
 ```sh
 $ xoot project list
@@ -134,6 +137,35 @@ the project once: PROJECT or --project`.
 Aliases are kept when a project's name changes or is redacted; remove one
 that spells the old name with `xoot project remove-alias ALIAS --project
 PREFIX`.
+
+#### `xoot project delete PROJECT`
+
+Deletes the project and every row it holds, in one transaction: items,
+decisions, the history of all of them, item aliases, project aliases,
+paths, workflows and pending confirm tokens. Other projects are untouched.
+The prompt shows the prefix, the name and the counts, never an item's or
+decision's text, and only typing the key prefix confirms:
+
+```text
+$ xoot project delete csv-tool
+delete project csv ('CSV tool'): 12 items, 3 decisions, 41 history events, 1 aliases, 1 paths
+this cannot be undone
+a copy is kept at /home/you/.local/share/xoot/xoot.db.pre-delete-csv
+Type csv to confirm: csv
+deleted project csv: 12 items, 3 decisions, 41 history events removed
+backup: /home/you/.local/share/xoot/xoot.db.pre-delete-csv
+```
+
+Before the delete, under the write lock, the database is copied to
+`<db>.pre-delete-<prefix>` (mode 0600; a newer delete of the same prefix
+replaces it). `--no-backup` skips the copy. The copy holds everything that
+was deleted: remove it yourself once you no longer need it. A WAL
+checkpoint follows the delete, as after a redaction; when another client
+keeps it from completing, the command warns and exits 3. Freed pages are
+zeroed (`secure_delete`); `xoot db vacuum` shrinks the file.
+
+Only the user deletes projects: there is no MCP tool and no dashboard
+action for it.
 
 ### `xoot brief`
 

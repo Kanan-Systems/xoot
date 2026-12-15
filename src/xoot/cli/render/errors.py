@@ -20,6 +20,7 @@ from xoot.exceptions.duplicate_error import DuplicateError
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.paste_error import PasteError
 from xoot.exceptions.paste_op_error import PasteOpError
+from xoot.exceptions.project_delete_error import ProjectDeleteError
 from xoot.exceptions.project_resolution_error import ProjectResolutionError
 from xoot.exceptions.redaction_error import RedactionError
 from xoot.exceptions.schema_version_error import SchemaVersionError
@@ -36,9 +37,9 @@ LOC_MAX = 64
 
 _DETAILED: tuple[type[XootError], ...] = (
     ConfirmationError, DatabaseBusyError, DuplicateError, NotFoundError,
-    PasteError, ProjectResolutionError, RedactionError, SchemaVersionError,
-    StoreOpenError, StoredDataError, UnsafePathError, UpdatePathError,
-    WorkflowFileError, WorkflowMappingError,
+    PasteError, ProjectDeleteError, ProjectResolutionError, RedactionError,
+    SchemaVersionError, StoreOpenError, StoredDataError, UnsafePathError,
+    UpdatePathError, WorkflowFileError, WorkflowMappingError,
 )  # fmt: skip
 _BUSY_CODES = ("SQLITE_BUSY", "SQLITE_LOCKED")
 

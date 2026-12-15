@@ -10,7 +10,7 @@ from xoot.cli.render.results import render_redaction
 from xoot.models.event.entity_type import EntityType
 from xoot.models.event.redactable_field import RedactableField
 from xoot.models.project.project import Project
-from xoot.services import project_service
+from xoot.services import project_reads
 from xoot.services.key_resolver import entity_by_key, project_by_key
 from xoot.services.project_scope import unqualified
 from xoot.services.redaction_service import redact_field, redaction_target
@@ -99,7 +99,7 @@ def _warn_aliases(store: Store, before: Project, console: Console) -> None:
     Those equal to the slug of the old or the new name; every alias when
     none is. Nothing is removed: the user decides.
     """
-    overview = project_service.get_overview(store, before.id)
+    overview = project_reads.get_overview(store, before.id)
     spelled = {name_slug(before.name), name_slug(overview.project.name)}
     matching = [alias for alias in overview.aliases if alias in spelled]
     listed = matching or list(overview.aliases)

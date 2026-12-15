@@ -33,7 +33,7 @@ from xoot.services.decision_service import (
     update_decision,
 )
 from xoot.services.item_service import create_item, get_item, update_item
-from xoot.services.project_service import get_project
+from xoot.services.project_reads import get_project
 from xoot.services.redaction_service import REDACTED, redact_field
 from xoot.store.store import Store
 

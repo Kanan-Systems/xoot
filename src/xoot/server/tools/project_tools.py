@@ -10,7 +10,7 @@ from xoot.server.schemas.arguments import ProjectAlias
 from xoot.server.schemas.brief_output import BriefOutput
 from xoot.server.schemas.projects_list_output import ProjectsListOutput
 from xoot.server.tool_meta import READ, RESOLUTION, describe
-from xoot.services.project_service import list_projects
+from xoot.services.project_reads import list_projects
 from xoot.store.store import Store
 
 

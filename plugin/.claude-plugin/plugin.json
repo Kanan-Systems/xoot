@@ -1,6 +1,6 @@
 {
   "name": "xoot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Track goals, batches, subtasks and backlog with the local xoot MCP server, plus a skill for the goal workflow.",
   "author": {
     "name": "Kanan Systems"

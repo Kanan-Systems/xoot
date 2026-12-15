@@ -1,10 +1,13 @@
 """
-The copy taken before an existing database is migrated.
+The copies taken before an existing database is migrated, and before a
+project is deleted.
 
-The copy goes through SQLite's online backup API, so it is consistent even
-with WAL content not yet checkpointed. It is written next to the database as
-<name>.pre-v<target> with owner-only permissions, created exclusively so a
-planted symlink is never followed, and only the newest such copy is kept.
+Each copy goes through SQLite's online backup API, so it is consistent even
+with WAL content not yet checkpointed. It is written next to the database
+with owner-only permissions, created exclusively so a planted symlink is
+never followed. A migration copy is <name>.pre-v<target>, and only the
+newest one is kept; a delete copy is <name>.pre-delete-<prefix>, and only
+the newest one per prefix is kept.
 """
 
 import os
@@ -53,6 +56,54 @@ def backup_database(conn: sqlite3.Connection, db_path: Path, target: int) -> Pat
     for old in _previous_backups(db_path):
         old.unlink()
     path = backup_path(db_path, target)
+    _copy(conn, path)
+    return path
+
+
+def delete_backup_path(db_path: Path, prefix: str) -> Path:
+    """
+    Name the backup taken before a project is deleted.
+
+    Args:
+        - db_path (Path): the database file.
+        - prefix (str): the deleted project's key prefix, a validated slug.
+
+    Returns:
+        - path (Path): <db_path>.pre-delete-<prefix>.
+    """
+    return db_path.with_name(f"{db_path.name}.pre-delete-{prefix}")
+
+
+def backup_before_delete(conn: sqlite3.Connection, db_path: Path, prefix: str) -> Path:
+    """
+    Copy the database before a project is deleted.
+
+    An older copy for the same prefix is replaced; copies for other
+    prefixes are kept.
+
+    Args:
+        - conn (sqlite3.Connection): an open connection to the database,
+          outside any write transaction.
+        - db_path (Path): the database file.
+        - prefix (str): the project's key prefix, a validated slug.
+
+    Returns:
+        - path (Path): the backup file.
+
+    Raises:
+        - OSError: the file could not be created or the old copy removed.
+        - sqlite3.Error: the backup API failed.
+    """
+    path = delete_backup_path(db_path, prefix)
+    # lexists, not exists: a planted symlink is removed, never followed.
+    if os.path.lexists(path):
+        path.unlink()
+    _copy(conn, path)
+    return path
+
+
+def _copy(conn: sqlite3.Connection, path: Path) -> None:
+    """Create path exclusively with mode 0600 and fill it from conn."""
     fd = os.open(
         path,
         os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
@@ -67,7 +118,6 @@ def backup_database(conn: sqlite3.Connection, db_path: Path, target: int) -> Pat
         conn.backup(target_conn)
     finally:
         target_conn.close()
-    return path
 
 
 def _previous_backups(db_path: Path) -> list[Path]:

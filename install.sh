@@ -13,6 +13,8 @@ set -euo pipefail
 readonly UV_INSTALL_URL="https://docs.astral.sh/uv/getting-started/installation/"
 # A xoot plugin from any marketplace, as `claude plugin list` names it.
 readonly PLUGIN_RE='(^|[^[:alnum:]_.-])xoot@[[:alnum:]_.-]+'
+# The plugin from this checkout's own marketplace, the one this script installs.
+readonly OWN_PLUGIN_RE='(^|[^[:alnum:]_.-])xoot@xoot([^[:alnum:]_.-]|$)'
 
 dry_run=0
 assume_yes=0
@@ -25,10 +27,11 @@ usage() {
         "Run from the root of a xoot checkout (ideally a release tag). Installs" \
         "the checkout with 'uv tool install', pinned to uv.lock, checks" \
         "'xoot --version', and, when 'claude' is on PATH, offers to install the" \
-        "xoot plugin for Claude Code at user scope." \
+        "xoot plugin for Claude Code at user scope, or refreshes (and" \
+        "re-enables) the xoot@xoot plugin when it is already installed." \
         "" \
         "  --dry-run  print every action, execute none" \
-        "  --yes      install the Claude Code plugin without asking" \
+        "  --yes      install or refresh the Claude Code plugin without asking" \
         "  --help     show this help"
 }
 
@@ -221,6 +224,44 @@ install_plugin() {
     run claude plugin install --scope user xoot@xoot
 }
 
+# Whether the xoot@xoot entry of a `claude plugin list` output is disabled.
+# An entry runs from its name line to the next blank line.
+plugin_disabled() {
+    local line="" in_entry=0
+    while IFS= read -r line; do
+        if [[ $line =~ $OWN_PLUGIN_RE ]]; then
+            in_entry=1
+        elif ((in_entry)) && [[ -z ${line//[[:space:]]/} ]]; then
+            return 1
+        elif ((in_entry)) && [[ $line =~ Status:.*disabled ]]; then
+            return 0
+        fi
+    done <<<"$1"
+    return 1
+}
+
+# An installed xoot@xoot keeps the version it was installed with, and may
+# have been disabled; refreshing it is what an upgrade needs. A failed step
+# is a warning, not a failed install: xoot itself is already installed.
+refresh_plugin() {
+    local plugins=$1
+    if ! confirm "Refresh the installed xoot plugin from this checkout?"; then
+        say "Not refreshed. To do it later:"
+        say "  claude plugin marketplace update xoot"
+        say "  claude plugin update --scope user xoot@xoot"
+        return 0
+    fi
+    run claude plugin marketplace update xoot ||
+        warn "could not update the xoot marketplace"
+    run claude plugin update --scope user xoot@xoot ||
+        warn "could not update the xoot plugin"
+    if plugin_disabled "$plugins"; then
+        run claude plugin enable --scope user xoot@xoot ||
+            warn "could not enable the xoot plugin"
+    fi
+    say "Restart Claude Code to load the refreshed plugin."
+}
+
 # Either registration counts: two would serve the same tools twice.
 register_claude_code() {
     local plugins=""
@@ -236,6 +277,10 @@ register_claude_code() {
     fi
     say "+ claude plugin list"
     plugins=$(claude plugin list 2>/dev/null) || plugins=""
+    if [[ $plugins =~ $OWN_PLUGIN_RE ]]; then
+        refresh_plugin "$plugins"
+        return 0
+    fi
     if [[ $plugins =~ $PLUGIN_RE ]]; then
         say "xoot is already installed as a Claude Code plugin; skipping."
         return 0

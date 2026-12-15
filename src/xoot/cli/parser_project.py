@@ -3,7 +3,7 @@
 import argparse
 from collections.abc import Callable
 
-from xoot.cli.commands import backlog, project
+from xoot.cli.commands import backlog, project, project_delete
 from xoot.cli.commands.common import ALIAS_HINT
 from xoot.cli.parser_options import confirm, select
 
@@ -20,7 +20,7 @@ def add_project(
     """
     group = commands.add_parser(
         "project",
-        help="list, show and rename projects; add or remove aliases and paths",
+        help="list, show, rename and delete projects; edit aliases and paths",
     )
     actions = group.add_subparsers(dest="action", required=True, metavar="ACTION")
     listing = actions.add_parser("list", parents=[common], help="list every project")
@@ -44,6 +44,34 @@ def add_project(
             confirm(action)
         action.set_defaults(handler=handler)
     _rename(actions, common)
+    _delete(actions, common)
+
+
+def _delete(
+    actions: argparse._SubParsersAction, common: argparse.ArgumentParser
+) -> None:
+    delete = actions.add_parser(
+        "delete",
+        parents=[common],
+        help="delete a project and everything it holds",
+        description=(
+            "Delete a project with its items, decisions and history. You type "
+            "the key prefix to confirm. The database is copied to "
+            "<db>.pre-delete-<prefix> first, unless --no-backup."
+        ),
+    )
+    # Named explicitly: a delete never falls back to the working directory.
+    delete.add_argument(
+        "project", metavar="PROJECT", help="project alias or key prefix"
+    )
+    group = delete.add_argument_group("delete")
+    group.add_argument(
+        "--no-backup",
+        action="store_true",
+        help="do not copy the database before deleting",
+    )
+    confirm(delete)
+    delete.set_defaults(handler=project_delete.run_delete)
 
 
 def _rename(

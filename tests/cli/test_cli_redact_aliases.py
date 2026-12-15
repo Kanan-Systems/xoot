@@ -12,7 +12,8 @@ from xoot.cli.commands.common import ALIAS_HINT
 from xoot.cli.commands.redact import name_slug
 from xoot.models.event.actor import Actor
 from xoot.models.project.project_registration import ProjectRegistration
-from xoot.services.project_service import get_overview, register_project
+from xoot.services.project_reads import get_overview
+from xoot.services.project_service import register_project
 from xoot.store.store import Store
 
 
