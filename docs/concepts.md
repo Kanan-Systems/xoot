@@ -147,7 +147,9 @@ counts, tree filtering) reason only in categories:
 
 Every write appends an event with the actor, the client and the before and
 after values of what changed. The event log is append-only: the database
-refuses deletes and every update except a redaction.
+refuses deletes and every update except a redaction. The one exception is
+`xoot project delete`, run by the user from the CLI, which removes a whole
+project, its history included, in one transaction.
 
 `xoot redact KEY FIELD` is the one sanctioned rewrite. Only the user can run
 it, from the CLI. It clears an item or decision title or body, or a project

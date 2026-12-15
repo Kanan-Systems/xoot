@@ -156,3 +156,78 @@ describe('the count on a collapsed node', () => {
     expect(node).toHaveAccessibleName(/, collapsed\. Press Enter/);
   });
 });
+
+// Seven open project backlog items: past the default fold threshold.
+function longProjectBacklog() {
+  const extra = Array.from({ length: 6 }, (_, i) =>
+    entry(item(`backlog-${String(i + 3)}`, 'backlog', null), 0),
+  );
+  const nodes = [...treeView().nodes, ...extra];
+  return projectRoutes({ '/projects/x/tree': { ...treeView(), nodes } });
+}
+
+describe('folding the project backlog', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    mockReactFlowDom();
+  });
+
+  it('a short backlog starts open and folds on request, and stays folded', async () => {
+    mockApi(projectRoutes());
+    const first = renderApp('/x/tree');
+    await flowNode(P_BACKLOG);
+    const hide = screen.getByRole('button', {
+      name: 'Hide the project backlog (1 open)',
+    });
+    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(hide);
+    await absent(P_BACKLOG);
+    const show = screen.getByRole('button', {
+      name: 'Show the project backlog (1 open)',
+    });
+    expect(show).toHaveTextContent('▸ 1 backlog');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(localStorage.getItem(storageKey('x'))).toBe(
+      JSON.stringify(['@project-backlog:folded']),
+    );
+    first.unmount();
+    renderApp('/x/tree');
+    await flowNode(G1);
+    await absent(P_BACKLOG);
+  });
+
+  it('a long backlog starts folded; opening it is remembered', async () => {
+    mockApi(longProjectBacklog());
+    const first = renderApp('/x/tree');
+    await flowNode(G1);
+    await absent(P_BACKLOG);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show the project backlog (7 open)' }),
+    );
+    await flowNode(P_BACKLOG);
+    await flowNode('backlog-8');
+    expect(localStorage.getItem(storageKey('x'))).toBe(
+      JSON.stringify(['@project-backlog:open']),
+    );
+    first.unmount();
+    renderApp('/x/tree');
+    await flowNode(P_BACKLOG);
+  });
+
+  it('the stored choice survives pruning of a complete tree', async () => {
+    localStorage.setItem(
+      storageKey('x'),
+      JSON.stringify(['@project-backlog:folded', 'goal-9']),
+    );
+    mockApi(projectRoutes());
+    renderApp('/x/tree');
+    await flowNode(G1);
+    await waitFor(() => {
+      expect(localStorage.getItem(storageKey('x'))).toBe(
+        JSON.stringify(['@project-backlog:folded']),
+      );
+    });
+    await absent(P_BACKLOG);
+  });
+});

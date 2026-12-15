@@ -95,6 +95,34 @@ class Console:
             raise ConfirmationError("aborted; nothing was written")
 
     @staticmethod
+    def confirm_typed(changes: Sequence[str], expected: str, yes: bool) -> None:
+        """
+        Show what is about to change and require the user to type a word,
+        unless --yes was given.
+
+        For changes that cannot be undone: a reflexive "y" is not enough,
+        the user has to type, for example, the key prefix of what goes.
+
+        Args:
+            - changes (Sequence[str]): one line per change, as for confirm.
+            - expected (str): the exact text to type; a validated slug.
+            - yes (bool): --yes was given.
+
+        Raises:
+            - ConfirmationError: stdin is not a terminal, or the typed text
+              was not expected.
+        """
+        if yes:
+            return
+        if not sys.stdin.isatty():
+            raise ConfirmationError("stdin is not a terminal; pass --yes to confirm")
+        for line in changes:
+            print(clean(line), file=sys.stderr)
+        print(f"Type {expected} to confirm: ", end="", file=sys.stderr, flush=True)
+        if sys.stdin.readline().strip() != expected:
+            raise ConfirmationError("aborted; nothing was written")
+
+    @staticmethod
     def confirm_on_terminal(yes: bool) -> None:
         """
         Require a yes typed on the controlling terminal, unless --yes was given.

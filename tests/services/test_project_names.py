@@ -16,12 +16,11 @@ from xoot.models.event.actor import Actor
 from xoot.models.event.write_context import WriteContext
 from xoot.models.project.project import Project
 from xoot.models.project.project_registration import ProjectRegistration
+from xoot.services.project_reads import get_overview, list_projects
 from xoot.services.project_resolver import resolve_by_alias
 from xoot.services.project_service import (
     add_alias,
     add_path,
-    get_overview,
-    list_projects,
     register_project,
     remove_alias,
     remove_path,

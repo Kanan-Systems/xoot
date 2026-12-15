@@ -3,6 +3,7 @@
 // Tree entries arrive in pre-order, so a parent is always seen before its
 // children.
 import type { BlockedEntry, ItemSummary, TreeEntry } from '../api/types.gen.ts';
+import { isProjectBacklog, projectBacklogOpen } from './projectBacklog.ts';
 
 // Keys never contain '@', so the project node cannot collide with an item.
 export const PROJECT_ID = '@project';
@@ -141,10 +142,19 @@ export type ItemNodeData = {
   blocked: Blocked | null;
 };
 
+// The project-level backlog's fold: how many items it has (any category),
+// how many are open, and whether they are folded away.
+export interface BacklogFold {
+  total: number;
+  open: number;
+  folded: boolean;
+}
+
 export type ProjectNodeData = {
   name: string;
   prefix: string;
   hidden: HiddenCounts;
+  backlog: BacklogFold;
 };
 
 export type GraphNode =
@@ -172,6 +182,9 @@ export interface GraphOptions {
   blocked: ReadonlyMap<string, number>;
   // Goal and batch keys the viewer collapsed; none when absent.
   collapsed?: ReadonlySet<string>;
+  // Fold the project-level backlog into the project node; project-root
+  // tree only.
+  projectBacklogFolded?: boolean;
 }
 
 export function childCounts(
@@ -194,7 +207,9 @@ export function buildGraph(
   options: GraphOptions,
 ): Graph {
   const { rootKey } = options;
-  const scoped = rootKey === null ? entries : subtree(entries, rootKey);
+  const whole = rootKey === null ? entries : subtree(entries, rootKey);
+  const foldBacklog = rootKey === null && options.projectBacklogFolded === true;
+  const scoped = foldBacklog ? whole.filter((e) => !isProjectBacklog(e)) : whole;
   const collapsed = options.collapsed ?? new Set<string>();
   const folded = new Set(
     scoped
@@ -213,7 +228,15 @@ export function buildGraph(
     nodes.push({
       id: PROJECT_ID,
       type: 'project',
-      data: { ...options.project, hidden: hidden.get(PROJECT_ID) ?? {} },
+      data: {
+        ...options.project,
+        hidden: hidden.get(PROJECT_ID) ?? {},
+        backlog: {
+          total: whole.filter(isProjectBacklog).length,
+          open: projectBacklogOpen(whole),
+          folded: foldBacklog,
+        },
+      },
     });
   }
   for (const entry of visible) {

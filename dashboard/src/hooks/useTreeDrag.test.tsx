@@ -33,7 +33,12 @@ const PROJECT: FlowNode = {
   id: '@project',
   type: 'project',
   position: { x: 0, y: 0 },
-  data: { name: 'X', prefix: 'x', hidden: {} },
+  data: {
+    name: 'X',
+    prefix: 'x',
+    hidden: {},
+    backlog: { total: 0, open: 0, folded: false },
+  },
 };
 
 function setup(hits: FlowNode[]) {

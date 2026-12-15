@@ -21,7 +21,8 @@ from xoot.models.project.project_registration import ProjectRegistration
 from xoot.repositories.event import event_db
 from xoot.services.confirm_service import issue_token
 from xoot.services.item_service import get_item
-from xoot.services.project_service import get_project, register_project
+from xoot.services.project_reads import get_project
+from xoot.services.project_service import register_project
 from xoot.services.redaction_service import REDACTED
 from xoot.store.store import Store
 

@@ -4,6 +4,34 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [1.1.0] - 2026-12-14
+
+### Added
+
+- `xoot project delete PROJECT`: deletes a project with its items,
+  decisions, history, aliases and paths, in one transaction. You confirm by
+  typing the key prefix (or pass `--yes`). The database is first copied to
+  `<db>.pre-delete-<prefix>` (mode 0600) unless `--no-backup`. CLI only:
+  there is no MCP tool and no dashboard action for it.
+- Dashboard, Tree tab: the project node folds the project-level backlog
+  into one "▸ N backlog" button. Past five open items it starts folded; the
+  choice is remembered per project.
+- Dashboard, Backlog tab: **Collapse all** and **Expand all**; a project
+  backlog of more than five items starts folded.
+- README: Claude Desktop set up directly on Linux (no WSL).
+
+### Changed
+
+- Schema version 4 (migration `0004_project_delete.sql`): the event log and
+  item aliases accept deletes only while their project is being deleted.
+  The upgrade copies the database to `xoot.db.pre-v4` first; a server still
+  running 1.0 refuses the migrated database until it is restarted.
+- `install.sh`: when the `xoot@xoot` plugin is already installed, it offers
+  to refresh it (`claude plugin marketplace update`, `claude plugin
+  update`) and enables it if it was disabled, instead of skipping it.
+- Project reads moved from `services/project_service.py` to
+  `services/project_reads.py`, bringing the former under 300 lines.
+
 ## [1.0.0] - 2026-10-01
 
 The first public release.

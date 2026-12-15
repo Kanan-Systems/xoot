@@ -16,7 +16,7 @@ from xoot.models.event.write_context import WriteContext
 from xoot.models.item.item_create import ItemCreate
 from xoot.models.item.item_kind import ItemKind
 from xoot.models.project.project import Project
-from xoot.services import project_service
+from xoot.services import project_reads, project_service
 from xoot.services.item_service import create_item, get_item
 from xoot.store.store import Store
 
@@ -34,7 +34,7 @@ def test_integrity_error_in_a_write_is_translated_and_rolled_back(
             )
     assert isinstance(caught.value.__cause__, sqlite3.IntegrityError)
     assert caught.value.sqlite_errorname == "SQLITE_CONSTRAINT_PRIMARYKEY"
-    assert project_service.get_project(store, project.id).name == "xoot"
+    assert project_reads.get_project(store, project.id).name == "xoot"
 
 
 def test_service_constraint_failure_is_translated(

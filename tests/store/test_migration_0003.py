@@ -1,6 +1,10 @@
 """
 Migration 0003: the event table is rebuilt with every row, id and trigger;
 'dashboard' becomes a client; pending confirm tokens are purged.
+
+Every test here runs with the shipped set cut at 0003 and SCHEMA_VERSION 3,
+in this process and in spawned workers, so later migrations (0004 rewrites
+two triggers) do not change what 0003 is checked against.
 """
 
 import sqlite3
@@ -36,6 +40,21 @@ REBUILD_MARK = "ALTER TABLE event RENAME TO event_pre_0003"
 LIVE = "2999-01-01T00:00:00.000000Z"
 USED = "2026-01-01T00:04:00.000000Z"
 EXPIRED = "2026-01-01T00:05:00.000000Z"
+
+
+def _cut_at_0003() -> None:
+    """Make this process's migrator end at 0003, as xoot 1.0 shipped it."""
+    upto = load_migrations()[:2]
+    migrator.load_migrations = lambda: upto
+    migrator.SCHEMA_VERSION = 3
+
+
+@pytest.fixture(name="at_0003", autouse=True)
+def fixture_at_0003(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cut the shipped set at 0003 for the test process."""
+    upto = load_migrations()[:2]
+    monkeypatch.setattr(migrator, "load_migrations", lambda: upto)
+    monkeypatch.setattr(migrator, "SCHEMA_VERSION", 3)
 
 
 def _baseline(db_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -98,6 +117,7 @@ def _raw(db_path: Path) -> sqlite3.Connection:
 
 def _migrate_traced(db_path: str, barrier: Any, results: Any) -> None:
     """Spawned worker: migrate the shared database, report whether it rebuilt."""
+    _cut_at_0003()
     conn = connect(Path(db_path))
     traced: list[str] = []
     conn.set_trace_callback(traced.append)
@@ -111,6 +131,7 @@ def _migrate_traced(db_path: str, barrier: Any, results: Any) -> None:
 
 def _open_store(db_path: str, barrier: Any, results: Any) -> None:
     """Spawned worker: open the shared database through Store.open."""
+    _cut_at_0003()
     barrier.wait(timeout=60)
     with Store.open(Path(db_path)) as store:
         results.put(user_version(store.conn))

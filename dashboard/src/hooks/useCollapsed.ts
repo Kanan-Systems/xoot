@@ -13,6 +13,8 @@ import {
 export interface CollapsedState {
   keys: ReadonlySet<string>;
   toggle: (key: string) => void;
+  // Drops some keys and stores others, in one save.
+  replace: (remove: readonly string[], add: readonly string[]) => void;
   // Forgets stored keys that are not among these; the caller passes only a
   // complete, untruncated set of keys.
   prune: (existing: ReadonlySet<string>) => void;
@@ -44,6 +46,18 @@ export function useCollapsed(
     },
     [view],
   );
+  const replace = useCallback(
+    (remove: readonly string[], add: readonly string[]) => {
+      setState((current) => {
+        const keys = new Set(current.keys);
+        remove.forEach((key) => keys.delete(key));
+        add.forEach((key) => keys.add(key));
+        saveCollapsed(current.project, keys, view);
+        return { project: current.project, keys };
+      });
+    },
+    [view],
+  );
   const prune = useCallback(
     (existing: ReadonlySet<string>) => {
       setState((current) => {
@@ -57,5 +71,10 @@ export function useCollapsed(
     },
     [view],
   );
-  return { keys: state.project === project ? state.keys : new Set(), toggle, prune };
+  return {
+    keys: state.project === project ? state.keys : new Set(),
+    toggle,
+    replace,
+    prune,
+  };
 }

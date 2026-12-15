@@ -27,7 +27,7 @@ from xoot.server.schemas.blocked_entry import BlockedEntry
 from xoot.services.backlog_reads import backlog_items, backlog_level, blocked_items
 from xoot.services.history_service import latest_event_id
 from xoot.services.lookups import active_workflow
-from xoot.services.project_service import overview
+from xoot.services.project_reads import overview
 from xoot.services.tree_service import tree_in
 
 # Fields of brief_get that only make sense to an MCP client (kanan-66).

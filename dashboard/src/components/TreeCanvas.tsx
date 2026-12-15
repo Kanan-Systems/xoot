@@ -50,7 +50,10 @@ export interface TreeCanvasProps {
   onOpen: (key: string) => void;
   onFocus: (key: string) => void;
   onShowDone: () => void;
+  // A goal or batch key, or PROJECT_BACKLOG for the project-level backlog.
   onToggle: (key: string) => void;
+  // Whether the project-level backlog is folded into the project node.
+  projectBacklogFolded?: boolean;
   // The armed node (the only one that can be dragged) and the node whose
   // drop waits for confirmation (drawn where it was dropped).
   armed?: string | null;
@@ -96,6 +99,7 @@ function arm(nodes: FlowNode[], armed: string | null): FlowNode[] {
 export function TreeCanvas(props: TreeCanvasProps) {
   const { entries, rootKey, project, decisionCounts, blocked, showDone, collapsed } =
     props;
+  const { projectBacklogFolded = false } = props;
   const { onOpen, onFocus, onShowDone, onToggle } = props;
   const { armed = null, held = null, onArm = ACCEPT, onDisarm = NOTHING } = props;
   const drag = useTreeDrag(props.onDrop ?? ACCEPT);
@@ -110,8 +114,18 @@ export function TreeCanvas(props: TreeCanvasProps) {
         decisionCounts,
         blocked,
         collapsed,
+        projectBacklogFolded,
       }),
-    [entries, showDone, rootKey, project, decisionCounts, blocked, collapsed],
+    [
+      entries,
+      showDone,
+      rootKey,
+      project,
+      decisionCounts,
+      blocked,
+      collapsed,
+      projectBacklogFolded,
+    ],
   );
   const laidOut = useMemo(() => toFlow(graph), [graph]);
   const flow = useMemo(
@@ -229,7 +243,9 @@ function toFlow(graph: Graph): { nodes: FlowNode[]; edges: Edge[] } {
         position,
         focusable: false,
         draggable: false,
-        ariaLabel: `Project ${node.data.name}`,
+        ariaLabel: node.data.backlog.folded
+          ? `Project ${node.data.name}, ${String(node.data.backlog.open)} open project backlog folded`
+          : `Project ${node.data.name}`,
       };
     }
     const { item, blocked, fold } = node.data;

@@ -11,7 +11,7 @@ from xoot.models.project.project import Project
 from xoot.models.workflow.workflow_change import WorkflowChange
 from xoot.models.workflow.workflow_definition import WorkflowDefinition
 from xoot.server.brief import build_brief
-from xoot.services.project_service import get_project
+from xoot.services.project_reads import get_project
 from xoot.services.workflow_service import set_workflow
 from xoot.store.store import Store
 

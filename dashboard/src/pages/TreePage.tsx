@@ -18,6 +18,14 @@ import { TreeToolbar } from '../components/TreeToolbar.tsx';
 import { useCollapsed } from '../hooks/useCollapsed.ts';
 import { useDrawer } from '../hooks/useDrawer.ts';
 import { useTitles } from '../hooks/useTitles.ts';
+import {
+  flipProjectBacklog,
+  PROJECT_BACKLOG,
+  PROJECT_BACKLOG_FOLDED,
+  PROJECT_BACKLOG_OPEN,
+  projectBacklogFolded,
+  projectBacklogOpen,
+} from '../lib/projectBacklog.ts';
 import { PARAM, withParam } from '../lib/search.ts';
 import { blockedCounts, countByOwner } from '../lib/tree.ts';
 
@@ -41,10 +49,30 @@ export function TreePage() {
   const complete = tree.isSuccess && !tree.data.truncated ? tree.data : null;
   useEffect(() => {
     if (complete !== null) {
-      prune(new Set(complete.nodes.map((entry) => entry.item.key)));
+      const keys = new Set(complete.nodes.map((entry) => entry.item.key));
+      // The project backlog's markers name no item; they are always kept.
+      keys.add(PROJECT_BACKLOG_FOLDED);
+      keys.add(PROJECT_BACKLOG_OPEN);
+      prune(keys);
     }
   }, [complete, prune]);
   const entries = tree.data?.nodes ?? NO_ENTRIES;
+  const backlogFolded = projectBacklogFolded(
+    collapsed.keys,
+    projectBacklogOpen(entries),
+  );
+  const { toggle, replace } = collapsed;
+  const onToggle = useCallback(
+    (key: string) => {
+      if (key === PROJECT_BACKLOG) {
+        const flip = flipProjectBacklog(backlogFolded);
+        replace(flip.remove, flip.add);
+      } else {
+        toggle(key);
+      }
+    },
+    [backlogFolded, replace, toggle],
+  );
   const moving = useTreeMove(project, entries, titles, setNotice);
   // A double-click also clicked, opening the drawer: arming closes it again
   // without a history entry, so the canvas is free to drag on.
@@ -111,7 +139,8 @@ export function TreePage() {
             onOpen={drawer.open}
             onFocus={onFocus}
             onShowDone={onShowDone}
-            onToggle={collapsed.toggle}
+            onToggle={onToggle}
+            projectBacklogFolded={backlogFolded}
             armed={moving.state.armed}
             held={moving.state.pending?.item.key ?? null}
             onArm={onArm}

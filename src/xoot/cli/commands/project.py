@@ -16,7 +16,7 @@ from xoot.cli.render.projects import render_project, render_project_list
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.server.brief import project_entry
 from xoot.server.schemas.projects_list_output import ProjectsListOutput
-from xoot.services import project_service
+from xoot.services import project_reads, project_service
 from xoot.store.store import Store
 
 
@@ -32,7 +32,7 @@ def run_list(_args: argparse.Namespace, store: Store, console: Console) -> int:
     Returns:
         - code (int): OK.
     """
-    projects = [project_entry(p) for p in project_service.list_projects(store)]
+    projects = [project_entry(p) for p in project_reads.list_projects(store)]
     output = ProjectsListOutput(db_path=str(store.path), projects=projects)
     console.result(output, render_project_list)
     return exit_codes.OK
@@ -98,7 +98,7 @@ def run_remove_alias(args: argparse.Namespace, store: Store, console: Console) -
         - ConfirmationError: the removal was not confirmed.
     """
     project, _ = project_of(args, store)
-    if args.alias not in project_service.get_overview(store, project.id).aliases:
+    if args.alias not in project_reads.get_overview(store, project.id).aliases:
         raise NotFoundError("alias", args.alias)
     console.confirm(
         [f"remove alias {args.alias} from project {project.key_prefix}"], args.yes
@@ -149,7 +149,7 @@ def run_remove_path(args: argparse.Namespace, store: Store, console: Console) ->
     """
     project, _ = project_of(args, store)
     path = absolute(args.path)
-    if path not in project_service.get_overview(store, project.id).paths:
+    if path not in project_reads.get_overview(store, project.id).paths:
         raise NotFoundError("path", path)
     console.confirm([f"remove path {path} from project {project.key_prefix}"], args.yes)
     project_service.remove_path(store, project.id, path, WRITE)
@@ -196,6 +196,6 @@ def run_rename(args: argparse.Namespace, store: Store, console: Console) -> int:
 
 
 def _show(store: Store, project_id: int, console: Console) -> int:
-    overview = project_service.get_overview(store, project_id)
+    overview = project_reads.get_overview(store, project_id)
     console.result(project_entry(overview), render_project)
     return exit_codes.OK

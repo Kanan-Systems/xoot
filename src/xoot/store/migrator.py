@@ -35,7 +35,7 @@ MIGRATIONS_PACKAGE = "xoot.store.migrations"
 # The first version the shipped set holds; version 1 was xoot 0.2's schema.
 BASELINE_VERSION = 2
 # Bump together with each new migration file; a test keeps the two in step.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 LEGACY_TABLE = "session"
 _NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 
