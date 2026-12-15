@@ -18,6 +18,10 @@ class ProjectRowCounts(BaseModel):
     paths: int = Field(ge=0)
     workflows: int = Field(ge=0)
     confirm_tokens: int = Field(ge=0)
+    board_seats: int = Field(ge=0)
+    board_messages: int = Field(ge=0)
+    board_reads: int = Field(ge=0)
+    goal_relations: int = Field(ge=0)
 
 
 class ProjectDeletion(BaseModel):

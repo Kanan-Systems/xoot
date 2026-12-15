@@ -38,6 +38,10 @@ _TABLES = {
     "paths": "project_path",
     "workflows": "workflow",
     "confirm_tokens": "confirm_token",
+    "board_seats": "board_seat",
+    "board_messages": "board_message",
+    "board_reads": "board_read",
+    "goal_relations": "goal_relation",
 }
 # Children before parents; deferred foreign keys cover the cycles.
 _DELETE_ORDER = (

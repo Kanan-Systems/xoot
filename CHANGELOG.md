@@ -4,7 +4,7 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-16
 
 ### Added
 
@@ -12,7 +12,10 @@ All notable changes to xoot. The format follows
   `board_ack` and `board_leave`. Parallel conversations on one project
   take a seat on their goal under a label (`backend`, `frontend`), record
   how their goals relate and why, and leave each other messages, read only
-  when needed. Messages cannot be redacted yet.
+  when needed.
+- `xoot board redact MESSAGE_ID FIELD` overwrites a board message's title
+  or body with `[redacted]` and purges the old text from the database
+  files, like `xoot redact`. User only, after confirmation.
 - Claude Code board hook: the plugin's `hooks/hooks.json` runs the new
   `xoot board hook` on SessionStart and UserPromptSubmit. It gives each
   conversation in a project its board token and, when its seat has unread
@@ -32,7 +35,8 @@ All notable changes to xoot. The format follows
 - Schema version 5 (migration `0005_board.sql`): tables `board_seat`,
   `goal_relation`, `board_message` and `board_read`. The upgrade copies the
   database to `xoot.db.pre-v5` first. `xoot project delete` removes a
-  project's board too.
+  project's board too, and its confirmation and result count the board's
+  seats and messages.
 
 ## [1.1.1] - 2026-12-15
 
@@ -182,6 +186,7 @@ The first public release.
 - `install.sh` and the Claude Code plugin.
 - A local SQLite store with private file permissions and secure delete.
 
+[1.2.0]: https://github.com/Kanan-Systems/xoot/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/Kanan-Systems/xoot/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Kanan-Systems/xoot/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Kanan-Systems/xoot/compare/v0.4.0...v1.0.0

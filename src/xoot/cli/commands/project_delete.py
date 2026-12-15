@@ -50,7 +50,8 @@ def run_delete(args: argparse.Namespace, store: Store, console: Console) -> int:
             f"delete project {project.key_prefix} ({project.name!r}): "
             f"{counts.items} items, {counts.decisions} decisions, "
             f"{counts.events} history events, {counts.aliases} aliases, "
-            f"{counts.paths} paths",
+            f"{counts.paths} paths, {counts.board_seats} board seats, "
+            f"{counts.board_messages} board messages",
             "this cannot be undone",
             backup,
         ],

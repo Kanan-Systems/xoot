@@ -74,7 +74,9 @@ def render_deletion(result: ProjectDeletion) -> str:
     removed = result.removed
     lines = [
         f"deleted project {result.key_prefix}: {removed.items} items, "
-        f"{removed.decisions} decisions, {removed.events} history events removed",
+        f"{removed.decisions} decisions, {removed.events} history events, "
+        f"{removed.board_seats} board seats, {removed.board_messages} board "
+        "messages removed",
         (
             "no backup was taken"
             if result.backup is None

@@ -4,8 +4,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from xoot.models.board.message_request import MessageRequest
+from xoot.models.board.seat_request import SeatRequest
+from xoot.models.event.client import Client
 from xoot.models.item.item import Item
 from xoot.models.project.project import Project
+from xoot.services.board_messages import post
+from xoot.services.board_seats import join
 from xoot.services.project_reads import list_projects
 from xoot.store.backup import delete_backup_path
 from xoot.store.store import Store
@@ -23,12 +28,14 @@ def test_typing_the_prefix_deletes(
     run = xoot("project", "delete", "xo", answer="xoot")
     assert run.code == 0, run.err
     assert "delete project xoot ('xoot'): 1 items, 0 decisions" in run.err
+    assert "0 board seats, 0 board messages" in run.err
     assert "this cannot be undone" in run.err
     assert "Type xoot to confirm:" in run.err
     assert "cli-secret" not in run.err + run.out
     backup = delete_backup_path(db_path, "xoot")
     assert run.out == (
-        "deleted project xoot: 1 items, 0 decisions, 5 history events removed\n"
+        "deleted project xoot: 1 items, 0 decisions, 5 history events, "
+        "0 board seats, 0 board messages removed\n"
         f"backup: {backup}\n"
     )
     assert backup.exists()
@@ -88,3 +95,30 @@ def test_the_project_must_be_named(xoot: Any, project: Project) -> None:
     run = xoot("project", "delete", "nope", "--yes")
     assert run.code == 1
     assert "ProjectResolutionError" in run.err
+
+
+def test_the_prompt_counts_the_board(
+    xoot: Any, store: Store, secret_item: Item, project: Project
+) -> None:
+    """Seats and messages are named in the prompt and the result, not their text."""
+    join(
+        store,
+        project.id,
+        SeatRequest(
+            goal_id=secret_item.id,
+            label="api",
+            session="session-api-0001",
+            client=Client.CODE,
+        ),
+    )
+    post(
+        store,
+        project.id,
+        "session-api-0001",
+        MessageRequest(title="board-secret-title", body="board-secret-body"),
+    )
+    run = xoot("project", "delete", "xoot", "--no-backup", answer="xoot")
+    assert run.code == 0, run.err
+    assert "1 board seats, 1 board messages" in run.err
+    assert "1 board seats, 1 board messages removed" in run.out
+    assert "board-secret" not in run.err + run.out

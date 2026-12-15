@@ -85,14 +85,17 @@ when the file exists, passes the private-file checks and is at the current
 schema version; it never creates or migrates it, and any failure prints
 nothing and exits 0. The dashboard renders titles, reasons and bodies as
 text. A board token tells conversations apart; it is not a secret between
-users, since every client runs as the same local user. Board messages
-cannot be redacted yet: do not put secrets in them.
+users, since every client runs as the same local user. A message that
+should not have been written can be cleared with `xoot board redact`: the
+user only, the text is overwritten and the database files are purged as
+with `xoot redact`. Better still, keep secrets out of messages.
 
 ## Secrets in identifiers
 
 Never put secrets in key prefixes or aliases. They are part of every key,
 appear in outputs and events, and cannot be redacted. `xoot redact` clears
-item and decision titles and bodies, and project names, only.
+item and decision titles and bodies, and project names, only; `xoot board
+redact` clears board message titles and bodies.
 
 ## install.sh
 

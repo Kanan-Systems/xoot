@@ -329,6 +329,17 @@ check as a normal open, and is at the current schema version. Any failure
 prints nothing and exits 0, so a broken hook never holds up a prompt.
 `XOOT_BOARD_HOOK=off` in its environment silences it.
 
+### `xoot board redact MESSAGE_ID FIELD`
+
+Overwrite a board message's title or body with `[redacted]` and purge the
+old text from the database files, as `xoot redact` does for items.
+`MESSAGE_ID` is the number the dashboard's Board tab and `board_read` show
+(`12` or `#12`); `FIELD` is `title` or `body`. The prompt names the message
+and field, never the text. Flags: `--project`, `--yes`. It cannot be
+undone. Messages have no history of their own, so nothing else is
+rewritten. A goal relation's reason is replaced in place by recording the
+same relation again.
+
 ## `xoot-mcp`
 
 The MCP server, started by the client, never by hand. It speaks MCP over

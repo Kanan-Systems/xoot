@@ -10,6 +10,7 @@ import argparse
 
 from xoot import __version__
 from xoot.cli.commands import (
+    board,
     board_hook,
     brief,
     dashboard,
@@ -80,7 +81,9 @@ def _dashboard(
 def _board(
     commands: argparse._SubParsersAction, common: argparse.ArgumentParser
 ) -> None:
-    group = commands.add_parser("board", help="the shared board's Claude Code hook")
+    group = commands.add_parser(
+        "board", help="the shared board's Claude Code hook and message redaction"
+    )
     actions = group.add_subparsers(dest="action", required=True, metavar="ACTION")
     hook = actions.add_parser(
         "hook",
@@ -94,6 +97,35 @@ def _board(
         ),
     )
     hook.set_defaults(handler=board_hook.run_hook, needs_store=False)
+    redact_command = actions.add_parser(
+        "redact",
+        parents=[common],
+        help="clear a board message's title or body",
+        description=(
+            "Overwrite a board message's title or body with [redacted]. The "
+            "message id is the #N the dashboard's Board tab and board_read "
+            "show."
+        ),
+    )
+    redact_command.add_argument(
+        "message", type=_message_id, metavar="MESSAGE_ID", help="the message's id"
+    )
+    redact_command.add_argument(
+        "field", metavar="FIELD", choices=["title", "body"], help="title or body"
+    )
+    select(redact_command)
+    confirm(redact_command)
+    redact_command.set_defaults(handler=board.run_redact)
+
+
+def _message_id(text: str) -> int:
+    try:
+        value = int(text.removeprefix("#"))
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError("expected a message id such as 12 or #12")
+    return value
 
 
 def _port(text: str) -> int:

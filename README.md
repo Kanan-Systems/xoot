@@ -18,7 +18,7 @@ dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
 
-Status: 1.1.1. Changes per release:
+Status: 1.2.0. Changes per release:
 [CHANGELOG.md](CHANGELOG.md).
 
 ## How the pieces fit
@@ -313,7 +313,8 @@ moves it. There is no limit on seats, and several may sit on one goal.
   renamed"), or trust the `xoot-workflow` skill, which has Claude post only
   what the other side must act on: a changed contract, a blocker, a
   question.
-- Do not put secrets in messages: they cannot be redacted yet.
+- Keep secrets out of messages. If one slips in, `xoot board redact
+  MESSAGE_ID body` overwrites it (the id is the `#N` the Board tab shows).
 
 ### Handing a seat to a new conversation
 
@@ -555,7 +556,12 @@ left:
 
 **Migration:** 1.2.0 migrates the database to schema version 5 (the
 shared board's tables) and first copies it to `xoot.db.pre-v5`. A server
-still running 1.1 then refuses the database: stop it as above.
+still running 1.1 then refuses the database: stop it as above. The board's
+hook ships in the plugin, so answer yes when `install.sh` offers to refresh
+the installed plugin (or run `claude plugin marketplace update xoot` and
+`claude plugin update --scope user xoot@xoot`), then restart Claude Code. A
+conversation started in a project directory then opens with a `xoot
+board:` line.
 
 1.1.0 migrated the database to schema version 4 (it lets
 `xoot project delete` remove a project's history) and first copied it to

@@ -187,8 +187,9 @@ on the board instead of through the user.
   through `board_read`.
 
 The board is coordination, not history: it writes no events. A project
-delete removes it. Messages cannot be redacted yet; do not put secrets in
-them.
+delete removes it. `xoot board redact MESSAGE_ID FIELD` overwrites a
+message's title or body, for text that should never have been written;
+keep secrets out of messages all the same.
 
 ## Actors and clients
 

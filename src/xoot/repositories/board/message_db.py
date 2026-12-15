@@ -255,3 +255,29 @@ def reads_of(
         (project_id, *message_ids),
     ).fetchall()
     return [(int(row[0]), int(row[1]), str(row[2])) for row in rows]
+
+
+def set_text(
+    conn: sqlite3.Connection, project_id: int, message_id: int, field: str, text: str
+) -> None:
+    """
+    Overwrite a message's title or body.
+
+    Args:
+        - conn (sqlite3.Connection): connection inside a write transaction.
+        - project_id (int): the project.
+        - message_id (int): the message.
+        - field (str): "title" or "body".
+        - text (str): the new text.
+
+    Raises:
+        - ValueError: field is neither title nor body.
+    """
+    # The column name cannot be a bound parameter; it comes from this
+    # fixed pair, never from input.
+    if field not in ("title", "body"):
+        raise ValueError(f"not a message text field: {field}")
+    conn.execute(
+        f"UPDATE board_message SET {field} = ? WHERE project_id = ? AND id = ?",
+        (text, project_id, message_id),
+    )

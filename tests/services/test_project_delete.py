@@ -232,6 +232,23 @@ def test_counts_match_what_the_delete_removes(
     assert delete_project(store, project.id, user, backup=False).removed == counted
 
 
+def test_counts_cover_every_table_the_delete_empties(
+    store: Store, populated: tuple[Project, Project]
+) -> None:
+    """The board's rows are counted too: no table goes uncounted."""
+    project, _ = populated
+    counted = count_rows(store, project.id)
+    with store.read() as conn:
+        rows = _rows(conn, project.id)
+    assert sum(counted.model_dump().values()) == sum(rows.values())
+    assert (
+        counted.board_seats,
+        counted.board_messages,
+        counted.board_reads,
+        counted.goal_relations,
+    ) == (2, 1, 1, 1)
+
+
 def test_a_purge_row_must_name_a_project(store: Store) -> None:
     """A purge row for a missing project is refused by its foreign key."""
     with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
