@@ -291,7 +291,7 @@ register_claude_code() {
             "(claude mcp); skipping."
         return 0
     fi
-    if confirm "Install the xoot plugin (MCP server and skill) for Claude Code?"; then
+    if confirm "Install the xoot plugin (MCP server, skill and board hook) for Claude Code?"; then
         install_plugin
     else
         say "Not installed. To do it later:"

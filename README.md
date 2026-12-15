@@ -116,16 +116,18 @@ is no connection and you carry each change across by hand.
 Register xoot once, at user scope, in **one** of these two ways. Registering
 it both ways serves every tool twice.
 
-1. **The plugin** (what `install.sh` offers) gives you the MCP server plus
-   the `xoot-workflow` skill:
+1. **The plugin** (what `install.sh` offers) gives you the MCP server, the
+   `xoot-workflow` skill and the shared board's hook:
 
    ```sh
    claude plugin marketplace add --scope user /path/to/xoot
    claude plugin install --scope user xoot@xoot
    ```
 
-   The plugin starts `xoot-mcp` by name, so `uv tool dir --bin` must be on
-   the PATH Claude Code starts with.
+   The plugin starts `xoot-mcp` and `xoot` by name, so `uv tool dir --bin`
+   must be on the PATH Claude Code starts with. Its hook tells each
+   conversation its board token and, when it has any, how many board
+   messages wait unread (see [Clients](docs/clients.md#the-board-hook)).
 2. **`claude mcp add`** gives you the server alone, without the skill:
 
    ```sh
@@ -467,6 +469,7 @@ delete `$XDG_DATA_HOME/xoot/` (default `~/.local/share/xoot/`) or your
 | `error: port 7373 is in use; pass --port to choose another` (exit 3) | Another dashboard or program holds the port | `xoot dashboard --port <N>` |
 | `warning: could not open a browser; open the URL above` | Under WSL `--open` runs `wslview`, which is missing or failed | Install `wslu`, or open the printed URL |
 | xoot tools missing in Claude Code with the plugin | `xoot-mcp` is not on the PATH Claude Code started with | Add `uv tool dir --bin` to PATH and restart Claude Code |
+| No `xoot board:` line in a Claude Code conversation | The hook prints only inside a registered project, with the plugin installed and `xoot` on the PATH Claude Code starts with, and stays silent until a server has migrated the database to the current version; `XOOT_BOARD_HOOK=off` silences it | Start Claude Code in a project directory; check `command -v xoot`; restart Claude Code after an upgrade |
 | Claude and the CLI show different projects | `XDG_DATA_HOME` reached one and not the other, so they use different files | Compare `projects_list` with `xoot project list` (both name the database); pass `--db` (see [Clients](docs/clients.md#environment)) |
 | A client behaves like the old version after an upgrade | The running server still has the old code loaded | Restart Claude Code; fully quit and restart Desktop |
 | xoot tools fail with an error mentioning an enum / stored data after an upgrade (`ValidationError: invalid arguments: * (enum)` from 0.4.0 and older; `StoredDataError: stored data could not be read: ...` or `database schema version N is newer than supported M` from 0.4.1) | A server started before the install still runs the old code and cannot read what the new version wrote | Stop the stale servers as in [Upgrade](#upgrade-uninstall-data-and-backups): quit Desktop completely, `pgrep -af xoot-mcp`, `pkill -f xoot-mcp`, then restart the clients |

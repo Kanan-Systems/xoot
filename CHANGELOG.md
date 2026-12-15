@@ -13,6 +13,12 @@ All notable changes to xoot. The format follows
   take a seat on their goal under a label (`backend`, `frontend`), record
   how their goals relate and why, and leave each other messages, read only
   when needed. Messages cannot be redacted yet.
+- Claude Code board hook: the plugin's `hooks/hooks.json` runs the new
+  `xoot board hook` on SessionStart and UserPromptSubmit. It gives each
+  conversation in a project its board token and, when its seat has unread
+  messages, one line counting them by sender label and goal key, never
+  titles or bodies. It never creates, migrates or writes the database and
+  never blocks a prompt; `XOOT_BOARD_HOOK=off` silences it.
 
 ### Changed
 

@@ -40,6 +40,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as exc:
         # argparse exits 0 after --help and 2 on a usage error.
         return exit_codes.USAGE if exc.code not in (0, None) else exit_codes.OK
+    # The board hook opens the file itself, read-only; Store.open would
+    # create or migrate the database from inside a user's prompt.
+    if not getattr(args, "needs_store", True):
+        return int(args.handler(args))
     console = Console(json_mode=args.json)
     try:
         store = Store.open(db_path_from_arg(args.db))

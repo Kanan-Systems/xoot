@@ -59,3 +59,19 @@ def test_skill_frontmatter_parses() -> None:
     fields = _frontmatter(SKILL.read_text(encoding="utf-8"))
     assert fields.keys() == {"name", "description"}
     assert fields["name"] == SKILL.parent.name
+
+
+def test_hooks_run_the_board_hook_and_never_block() -> None:
+    """
+    hooks.json runs `xoot board hook` on the two board events only, and the
+    command cannot exit 2: on UserPromptSubmit that would block the user's
+    prompt, which an xoot older than the plugin (no `board` command, so an
+    argparse usage error) would otherwise do on every prompt.
+    """
+    hooks = _json(PLUGIN / "hooks" / "hooks.json")["hooks"]
+    assert hooks.keys() == {"SessionStart", "UserPromptSubmit"}
+    for groups in hooks.values():
+        ((handler,),) = [group["hooks"] for group in groups]
+        assert handler["type"] == "command"
+        assert handler["command"] == "xoot board hook 2>/dev/null || true"
+        assert 0 < handler["timeout"] <= 10
