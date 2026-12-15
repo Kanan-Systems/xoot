@@ -4,7 +4,7 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
-## [Unreleased]
+## [1.1.1] - 2026-12-15
 
 ### Added
 
@@ -152,6 +152,8 @@ The first public release.
 - `install.sh` and the Claude Code plugin.
 - A local SQLite store with private file permissions and secure delete.
 
+[1.1.1]: https://github.com/Kanan-Systems/xoot/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/Kanan-Systems/xoot/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Kanan-Systems/xoot/compare/v0.4.0...v1.0.0
 [0.4.1]: https://github.com/Kanan-Systems/xoot/compare/v0.4.0...135331c
 [0.4.0]: https://github.com/Kanan-Systems/xoot/compare/v0.3.1...v0.4.0

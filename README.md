@@ -16,7 +16,7 @@ dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
 
-Status: 1.1.0. Changes per release:
+Status: 1.1.1. Changes per release:
 [CHANGELOG.md](CHANGELOG.md).
 
 ## How the pieces fit
