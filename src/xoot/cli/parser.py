@@ -10,6 +10,7 @@ import argparse
 
 from xoot import __version__
 from xoot.cli.commands import (
+    board_hook,
     brief,
     dashboard,
     db,
@@ -50,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     _paste(commands, common)
     _db(commands, common)
     _dashboard(commands, common)
+    _board(commands, common)
     return parser
 
 
@@ -73,6 +75,25 @@ def _dashboard(
         "--open", action="store_true", help="also open the URL in a browser"
     )
     command.set_defaults(handler=dashboard.run_dashboard)
+
+
+def _board(
+    commands: argparse._SubParsersAction, common: argparse.ArgumentParser
+) -> None:
+    group = commands.add_parser("board", help="the shared board's Claude Code hook")
+    actions = group.add_subparsers(dest="action", required=True, metavar="ACTION")
+    hook = actions.add_parser(
+        "hook",
+        parents=[common],
+        help="read a Claude Code hook event on stdin and print board context",
+        description=(
+            "Run by the xoot plugin's SessionStart and UserPromptSubmit hooks. "
+            "Prints the board token, or an unread-message count, for the "
+            "session on stdin. Never creates or migrates the database, and "
+            "exits 0 printing nothing on any failure."
+        ),
+    )
+    hook.set_defaults(handler=board_hook.run_hook, needs_store=False)
 
 
 def _port(text: str) -> int:

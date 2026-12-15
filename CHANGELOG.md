@@ -4,6 +4,36 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [Unreleased]
+
+### Added
+
+- Shared board: MCP tools `board_join`, `board_post`, `board_read`,
+  `board_ack` and `board_leave`. Parallel conversations on one project
+  take a seat on their goal under a label (`backend`, `frontend`), record
+  how their goals relate and why, and leave each other messages, read only
+  when needed. Messages cannot be redacted yet.
+- Claude Code board hook: the plugin's `hooks/hooks.json` runs the new
+  `xoot board hook` on SessionStart and UserPromptSubmit. It gives each
+  conversation in a project its board token and, when its seat has unread
+  messages, one line counting them by sender label and goal key, never
+  titles or bodies. It never creates, migrates or writes the database and
+  never blocks a prompt; `XOOT_BOARD_HOOK=off` silences it.
+- Dashboard **Board** tab: seats with their goals and unread counts, goal
+  relations and their reasons, and message threads with who has and has
+  not read each message. Viewing marks nothing read. **Free seat** releases
+  a seat a closed conversation left behind, and is refused (409) if the seat
+  changed hands since the page loaded. API: `GET .../board` and
+  `POST .../board/seats/{id}/free`; `/changes` gains `board_mark`, so the
+  tab refreshes live although board writes record no events.
+
+### Changed
+
+- Schema version 5 (migration `0005_board.sql`): tables `board_seat`,
+  `goal_relation`, `board_message` and `board_read`. The upgrade copies the
+  database to `xoot.db.pre-v5` first. `xoot project delete` removes a
+  project's board too.
+
 ## [1.1.1] - 2026-12-15
 
 ### Added

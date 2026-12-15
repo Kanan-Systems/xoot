@@ -1,9 +1,10 @@
-// Polls /changes and invalidates the project's queries when it moves.
+// Polls /changes and invalidates the project's queries when its event id or
+// board mark moves.
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { useChanges } from '../api/queries.ts';
-import { changed, invalidateProject } from '../lib/polling.ts';
+import { changeMark, changed, invalidateProject } from '../lib/polling.ts';
 
 export interface PollStatus {
   checkedAt: number;
@@ -13,8 +14,8 @@ export interface PollStatus {
 export function useChangesPolling(prefix: string): PollStatus {
   const client = useQueryClient();
   const changes = useChanges(prefix);
-  const latest = changes.data?.latest_event_id;
-  const previous = useRef<{ prefix: string; latest: number | undefined }>({
+  const latest = changes.data === undefined ? undefined : changeMark(changes.data);
+  const previous = useRef<{ prefix: string; latest: string | undefined }>({
     prefix,
     latest: undefined,
   });

@@ -234,11 +234,18 @@ export function projectRoutes(overrides: Routes = {}): Routes {
   );
   return {
     '/projects': { projects: [{ key_prefix: 'x', name: 'Xproj', aliases: [] }] },
-    '/projects/x/changes': { latest_event_id: 1 },
+    '/projects/x/changes': { latest_event_id: 1, board_mark: 'm1' },
     '/projects/x/tree': treeView(),
     '/projects/x/decisions': decisionsView(),
     '/projects/x/backlog': backlogView(),
     '/projects/x/workflow': workflowView(),
+    '/projects/x/board': {
+      project: 'x',
+      seats: [],
+      relations: [],
+      messages: [],
+      older: 0,
+    },
     ...items,
     ...overrides,
   };

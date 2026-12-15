@@ -33,6 +33,41 @@ Claude Code sends its launch directory as the MCP root, and xoot resolves
 the project from the roots. Launch it inside a registered project directory
 and project-level calls need no `project` argument.
 
+### The board hook
+
+The plugin also ships `hooks/hooks.json`, which runs `xoot board hook` on
+two events. Both print nothing outside a registered project directory.
+
+- **SessionStart** (start, resume, and again after `/compact`): one line
+  giving the conversation its board token, which is its Claude Code
+  session id, to pass as `board_token`. A session already seated also gets
+  its unread line.
+- **UserPromptSubmit**: when the session's seat has unread messages, one
+  line such as `xoot board: 2 unread from backend (goal-7). Call board_read
+  to list them.` Nothing otherwise.
+
+Only seat labels and goal keys reach the context this way, never message
+titles or bodies: another conversation's text is read only when Claude
+calls `board_read`. The hook reads the database once and makes no MCP
+call; it measured about 0.27 s a prompt (see
+[Measured facts](#measured-facts)).
+
+The session id stays the same across `/compact` and `--continue`;
+`/branch` and `--fork-session` start a new one, which needs a new
+`board_join`.
+
+To turn the hook off and keep the plugin's server and skill, set
+`XOOT_BOARD_HOOK` to `off` in the `env` block of Claude Code's
+`settings.json`:
+
+```json
+{ "env": { "XOOT_BOARD_HOOK": "off" } }
+```
+
+Registered with `claude mcp add` instead of the plugin, there is no hook:
+`board_join` without a token makes one, and unread messages show only when
+Claude calls `board_read`.
+
 ## Claude Desktop on Windows (WSL)
 
 The server runs inside WSL; Desktop starts it through `wsl.exe`.
@@ -127,3 +162,12 @@ received at initialization.
 | `client_info` | `claude-code` 2.1.283, so writes record client `code` | `claude-ai` 0.1.0, so writes record client `chat` |
 | Protocol version | `2025-11-25` | Not measured |
 | Server processes | One per running Claude Code | Two per Desktop launch |
+
+Board hook, measured on Linux with Claude Code (2026-12-15) through a
+logging hook in a scratch directory:
+
+- `session_id` was the same at startup, at the prompt before and after
+  `/compact`, at the SessionStart that follows `/compact` (`source:
+  compact`), and after `claude --continue` (`source: resume`).
+- `xoot board hook` took about 0.27 s a run, warm, on a seated session
+  with unread messages.

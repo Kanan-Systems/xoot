@@ -162,6 +162,34 @@ that spells the old name with `xoot project remove-alias ALIAS --project
 PREFIX`. After a name redaction, the CLI lists the aliases that equal the
 old or new name as a slug (or every alias when none does).
 
+## Shared board
+
+Conversations working on one project in parallel leave each other messages
+on the board instead of through the user.
+
+- A **seat** is one conversation on one goal, under a **label** such as
+  `backend`. A label is a role: a new conversation that joins under a
+  seated label takes it over, unread messages included. A conversation
+  holds one seat at a time; joining again moves it.
+- A **goal relation** says how one goal bears on another (`depends_on`,
+  `blocks`, `shares_contract`, `related`) and why, and which seat said so.
+- A **message** goes to one seat by label, or to every other seat (`all`).
+  A seat that joins later is not shown earlier messages to everyone. A
+  reply without an addressee goes back to the sender.
+- Reading is pull only: `board_read` lists unread titles, opening one marks
+  it read, and `board_ack` marks titles read without opening them.
+- The dashboard's Board tab shows the seats, relations and messages with
+  their read state, and can free a seat a closed conversation left behind.
+  It never marks a message read: read state belongs to the seats.
+- In Claude Code the plugin's hook gives each conversation its board token
+  and, before each prompt, one line counting its unread messages by sender
+  label and goal key. Chat clients without hooks see unread messages only
+  through `board_read`.
+
+The board is coordination, not history: it writes no events. A project
+delete removes it. Messages cannot be redacted yet; do not put secrets in
+them.
+
 ## Actors and clients
 
 Every event records who wrote it and through which client.

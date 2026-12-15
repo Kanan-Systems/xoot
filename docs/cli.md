@@ -316,6 +316,19 @@ Serve the web dashboard on 127.0.0.1 in the foreground until Ctrl+C.
 
 See [Dashboard](../README.md#dashboard).
 
+### `xoot board hook`
+
+Run by the xoot plugin's Claude Code hooks, not by hand. It reads one hook
+event as JSON on stdin and prints the lines Claude Code adds to the
+conversation's context (see [Clients](clients.md#the-board-hook)). Takes
+`--db PATH`.
+
+Unlike every other command it never creates, migrates or writes the
+database: it reads the file only if it exists, passes the same privacy
+check as a normal open, and is at the current schema version. Any failure
+prints nothing and exits 0, so a broken hook never holds up a prompt.
+`XOOT_BOARD_HOOK=off` in its environment silences it.
+
 ## `xoot-mcp`
 
 The MCP server, started by the client, never by hand. It speaks MCP over

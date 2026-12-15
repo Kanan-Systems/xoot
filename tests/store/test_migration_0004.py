@@ -27,6 +27,14 @@ USER = Actor(kind=ActorKind.USER, client=Client.CLI)
 TABLES = ("project", "workflow", "item", "item_alias", "event", "decision")
 
 
+@pytest.fixture(name="at_0004", autouse=True)
+def fixture_at_0004(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cut the shipped set at 0004, so a later migration cannot mask this one."""
+    upto = load_migrations()[:3]
+    monkeypatch.setattr(migrator, "load_migrations", lambda: upto)
+    monkeypatch.setattr(migrator, "SCHEMA_VERSION", 4)
+
+
 def _version_3(db_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A database as xoot 1.0 left it, with an item alias from a move."""
     upto = load_migrations()[:2]

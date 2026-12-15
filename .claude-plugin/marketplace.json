@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "xoot",
-      "description": "The xoot MCP server (the installed xoot-mcp) and the xoot-workflow skill.",
+      "description": "The xoot MCP server (the installed xoot-mcp), the xoot-workflow skill and the shared board hook.",
       "author": {
         "name": "Kanan Systems"
       },

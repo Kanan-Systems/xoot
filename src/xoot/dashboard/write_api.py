@@ -32,7 +32,9 @@ from xoot.dashboard.requests.item_update_request import ItemUpdateRequest
 from xoot.dashboard.requests.move_request import MoveRequest
 from xoot.dashboard.requests.project_rename_request import ProjectRenameRequest
 from xoot.dashboard.requests.push_request import PushRequest
+from xoot.dashboard.requests.seat_free_request import SeatFreeRequest
 from xoot.dashboard.views import write_views
+from xoot.dashboard.views.board_views import free_seat_work
 from xoot.dashboard.write_errors import write_error, write_error_response
 from xoot.dashboard.writes import DASHBOARD, run_write
 
@@ -117,6 +119,13 @@ WRITES: tuple[WriteSpec, ...] = (
         "/projects/{prefix}",
         ProjectRenameRequest,
         lambda p, b: write_views.rename_project_work(p["prefix"], b, DASHBOARD),
+    ),
+    WriteSpec(
+        "POST",
+        # :int routes only digits here, so the work's int() cannot fail.
+        "/projects/{prefix}/board/seats/{seat_id:int}/free",
+        SeatFreeRequest,
+        lambda p, b: free_seat_work(p["prefix"], p["seat_id"], b),
     ),
 )
 

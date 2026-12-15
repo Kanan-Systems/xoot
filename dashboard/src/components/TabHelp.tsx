@@ -21,6 +21,11 @@ export const TAB_HELP = {
     'Recorded choices and why they were made, grouped by goal, batch and subtask; ' +
     'each belongs to the item it was made on. Superseded ones link to their ' +
     'replacement.',
+  board:
+    'Conversations working on the project at the same time coordinate here. Each ' +
+    'takes a seat on its goal under a label such as backend, says how its goal ' +
+    'relates to the others, and leaves the others messages they read when told. ' +
+    'Looking here marks nothing read. Free a seat a closed conversation left behind.',
 } as const;
 
 export function TabHelp({ tab }: { tab: keyof typeof TAB_HELP }) {

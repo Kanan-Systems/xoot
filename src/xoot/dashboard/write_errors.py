@@ -9,7 +9,8 @@ alias.
 
   404  a record the write names does not exist, or is another project's
   409  a version conflict, a taken name, a token that cannot be used (spent,
-       expired, another client, plan changed), or a record changed mid-write
+       expired, another client, plan changed), a board seat that left or
+       changed hands, or a record changed mid-write
   422  invalid input, or a domain rule refused the write (hierarchy,
        workflow, open children, plan size, backlog rules)
   500  stored data could not be read (an older xoot process, usually)
@@ -31,6 +32,7 @@ from xoot.exceptions.integrity_violation_error import IntegrityViolationError
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.open_children_error import OpenChildrenError
 from xoot.exceptions.plan_size_error import PlanSizeError
+from xoot.exceptions.seat_changed_error import SeatChangedError
 from xoot.exceptions.stale_write_error import StaleWriteError
 from xoot.exceptions.store_error import StoreError
 from xoot.exceptions.stored_data_error import StoredDataError
@@ -49,8 +51,8 @@ UNAVAILABLE = 503
 _FIELDS = KNOWN_FIELDS | frozenset(ProjectRenameRequest.model_fields)
 
 _CONFLICTS: tuple[type[XootError], ...] = (
-    ConfirmTokenError, DuplicateError, IntegrityViolationError, StaleWriteError,
-    VersionConflictError,
+    ConfirmTokenError, DuplicateError, IntegrityViolationError, SeatChangedError,
+    StaleWriteError, VersionConflictError,
 )  # fmt: skip
 
 

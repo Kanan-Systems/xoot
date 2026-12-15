@@ -46,7 +46,7 @@ describe('routes', () => {
     await at('/x/tree');
   });
 
-  it('has exactly the Tree, Backlog and Decisions tabs', async () => {
+  it('has exactly the Tree, Backlog, Decisions and Board tabs', async () => {
     renderApp('/x/tree');
     const views = await screen.findByRole('navigation', { name: 'Views' });
     const tabs = within(views).getAllByRole('link');
@@ -54,12 +54,14 @@ describe('routes', () => {
       'Tree',
       'Backlog',
       'Decisions',
+      'Board',
     ]);
   });
 
   it.each([
     ['Backlog', '/x/backlog'],
     ['Decisions', '/x/decisions'],
+    ['Board', '/x/board'],
     ['Tree', '/x/tree'],
   ])('the %s tab is its own route', async (tab, path) => {
     renderApp('/x/decisions');

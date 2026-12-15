@@ -26,7 +26,9 @@ from xoot.dashboard.requests.item_update_request import ItemUpdateRequest
 from xoot.dashboard.requests.move_request import MoveRequest
 from xoot.dashboard.requests.project_rename_request import ProjectRenameRequest
 from xoot.dashboard.requests.push_request import PushRequest
+from xoot.dashboard.requests.seat_free_request import SeatFreeRequest
 from xoot.dashboard.schemas.backlog_view import BacklogView
+from xoot.dashboard.schemas.board_view import BoardView
 from xoot.dashboard.schemas.brief_view import BriefView
 from xoot.dashboard.schemas.changes_view import ChangesView
 from xoot.dashboard.schemas.decision_view import DecisionView
@@ -49,7 +51,7 @@ from xoot.server.schemas.push_output import PushOutput
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[3] / "dashboard/src/api/schema.json"
 
 RESPONSES: tuple[type[BaseModel], ...] = (
-    BacklogView, BriefView, ChangesView, CoverOutput, DecisionOutput,
+    BacklogView, BoardView, BriefView, ChangesView, CoverOutput, DecisionOutput,
     DecisionView, DecisionsView, ErrorOutput, ItemUpdateOutput, ItemView,
     ItemWriteOutput, MetaOutput, ProjectInfo, ProjectsOutput, PushOutput,
     TreeView, WorkflowView, WriteErrorOutput,
@@ -58,7 +60,7 @@ RESPONSES: tuple[type[BaseModel], ...] = (
 REQUESTS: tuple[type[BaseModel], ...] = (
     CaptureRequest, CoverRequest, DecisionCreateRequest, DecisionUpdateRequest,
     ItemCreateRequest, ItemUpdateRequest, MoveRequest, ProjectRenameRequest,
-    PushRequest,
+    PushRequest, SeatFreeRequest,
 )  # fmt: skip
 
 

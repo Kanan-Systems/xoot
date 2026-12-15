@@ -74,6 +74,20 @@ from a foreign Origin gets 403. A strict Content-Security-Policy allows
 scripts, styles and connections from the dashboard itself only. Uvicorn's
 access log is off, since request lines can carry the token.
 
+## Shared board
+
+Board messages carry text from one conversation into another, so the board
+keeps that text out of a conversation's context unless Claude asks for it.
+The Claude Code hook (`xoot board hook`) prints only the board token, seat
+labels and goal keys, never a title, body or reason; Claude reads a message
+only by calling `board_read`. The hook opens the database read-only, only
+when the file exists, passes the private-file checks and is at the current
+schema version; it never creates or migrates it, and any failure prints
+nothing and exits 0. The dashboard renders titles, reasons and bodies as
+text. A board token tells conversations apart; it is not a secret between
+users, since every client runs as the same local user. Board messages
+cannot be redacted yet: do not put secrets in them.
+
 ## Secrets in identifiers
 
 Never put secrets in key prefixes or aliases. They are part of every key,

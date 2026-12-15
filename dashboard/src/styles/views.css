@@ -174,3 +174,86 @@
   margin: 0.25rem 0 0;
   font-size: 0.85rem;
 }
+
+/* The Board view. Labels are roles, so they read as a fixed-width tag. */
+.board-section {
+  margin-top: 0.5rem;
+}
+
+.seat-label {
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-weight: 600;
+}
+
+.board-seats {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.board-seats th,
+.board-seats td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.seat-confirm td {
+  background: var(--bg);
+  padding: 0.5rem;
+}
+
+.board-relations li {
+  border-bottom: 1px solid var(--line);
+  padding: 0.35rem 0;
+}
+
+.relation-kind {
+  font-style: italic;
+}
+
+.relation-reason {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
+.board-threads,
+.board-replies {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* A reply sits under the message it answers, behind a rule. */
+.board-replies {
+  border-left: 2px solid var(--line);
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+}
+
+.board-message {
+  border-bottom: 1px solid var(--line);
+  padding: 0.4rem 0;
+}
+
+.board-replies .board-message:last-child {
+  border-bottom: none;
+}
+
+.message-head {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.message-title {
+  font-weight: 600;
+}
+
+.read-state {
+  margin: 0.15rem 0;
+  font-size: 0.85rem;
+}
+
+.unread-by {
+  color: var(--warn);
+}

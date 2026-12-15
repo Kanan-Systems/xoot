@@ -7,6 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-
 
 import { PARAM } from './lib/search.ts';
 import { BacklogPage } from './pages/BacklogPage.tsx';
+import { BoardPage } from './pages/BoardPage.tsx';
 import { DecisionsPage } from './pages/DecisionsPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { ProjectGate } from './pages/ProjectGate.tsx';
@@ -38,6 +39,7 @@ export function AppRoutes() {
         <Route path="tree" element={<TreePage />} />
         <Route path="backlog" element={<BacklogPage />} />
         <Route path="decisions" element={<DecisionsPage />} />
+        <Route path="board" element={<BoardPage />} />
         <Route path="item/*" element={<KeyRedirect param={PARAM.item} />} />
         <Route path="focus/*" element={<KeyRedirect param={PARAM.focus} />} />
         <Route path="*" element={<p role="alert">No such view.</p>} />

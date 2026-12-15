@@ -13,6 +13,7 @@ const TABS = [
   { path: 'tree', label: 'Tree' },
   { path: 'backlog', label: 'Backlog' },
   { path: 'decisions', label: 'Decisions' },
+  { path: 'board', label: 'Board' },
 ] as const;
 
 interface TopBarProps {
