@@ -11,7 +11,9 @@ xoot is a local tracker that Claude reads and writes through MCP. Work
 belongs to goals, not to conversations, so any number of chats and Claude
 Code agents can work on the same goal. Work starts from a brief.
 Side work is captured as backlog the moment it shows up, and decisions are
-recorded with their rationale. You can see and edit all of it in a local
+recorded with their rationale. Conversations working on the same project
+at the same time, a backend and a frontend say, coordinate on a shared
+board instead of through you. You can see and edit all of it in a local
 dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
@@ -23,18 +25,22 @@ Status: 1.1.1. Changes per release:
 
 ```mermaid
 flowchart LR
-    code["Claude Code<br/>(plugin + skill)"] -- "MCP over stdio" --> mcp["xoot-mcp"]
+    code["Claude Code<br/>(plugin: skill + hook)"] -- "MCP over stdio" --> mcp["xoot-mcp"]
+    code -- "hook: board notice" --> hook["xoot board hook"]
     desktop["Claude Desktop<br/>(through wsl.exe)"] -- "MCP over stdio" --> mcp
     web["Claude in a browser"] -. "copy and paste" .-> cli["xoot CLI<br/>(incl. xoot paste)"]
     browser["Your browser"] -- "HTTP on 127.0.0.1" --> dash["xoot dashboard"]
     mcp --> db[("xoot.db<br/>SQLite")]
     cli --> db
     dash --> db
+    hook -. "read only" .-> db
 ```
 
 All state is one SQLite file, `xoot.db`. Each Claude client starts the MCP
 server, `xoot-mcp`, and talks to it over stdio. The Claude Code plugin adds
-the `xoot-workflow` skill on top. The `xoot` CLI registers projects, shows
+the `xoot-workflow` skill on top, and a hook that runs `xoot board hook` to
+tell each conversation about unread [board](#parallel-conversations-the-shared-board)
+messages. The `xoot` CLI registers projects, shows
 the tracker, carries changes for chats without MCP (`xoot paste`) and
 serves the dashboard. Everything runs on your machine: xoot makes no
 outbound network requests, and the dashboard listens on 127.0.0.1 only.
@@ -240,6 +246,131 @@ alias xpaste='powershell.exe -NoProfile -Command "[Console]::OutputEncoding=[Tex
 A legacy code page can silently turn "—" into "-" or accents into "?"; the
 plan flags it as POSSIBLE ENCODING DAMAGE, so read the titles before y.
 
+## Parallel conversations: the shared board
+
+When two or more Claude Code conversations work on one project at the same
+time, they coordinate on the board instead of through you copying messages
+between them. Each conversation takes a **seat** on the goal it works on,
+under a **label** such as `backend` or `frontend`. It records how its goal
+relates to the others and why, and leaves the others short **messages**.
+Nothing is pushed into a conversation: before each prompt you send, the
+plugin's hook adds one line such as `xoot board: 2 unread from backend
+(goal-7)`, and Claude opens a message only if it needs it.
+
+### Before you start
+
+- xoot 1.2.0 or later, with the Claude Code **plugin** installed (the hook
+  comes with it; see [Claude Code](#claude-code)), and `xoot` on the PATH
+  Claude Code starts with.
+- The goals exist in xoot, e.g. goal-7 for the backend and goal-8 for the
+  frontend. Plan them first, in a chat or in one of the conversations.
+- Each conversation is started inside a registered project directory. That
+  is what makes the hook give it its board token at start.
+
+### Start each conversation
+
+Tell each conversation its role, its goal, and when to write to the other.
+For example, in the backend conversation:
+
+> You're the **backend** conversation for xoot goal-7. Read the brief and
+> goal-7. Take a board seat as `backend` on goal-7, and record that goal-7
+> `shares_contract` with goal-8 because the frontend consumes the /items
+> API. Post to `frontend` only when the API contract changes or you're
+> blocked on them.
+
+And in the frontend conversation:
+
+> You're the **frontend** conversation for goal-8. Read the brief and
+> goal-8. Take a board seat as `frontend` on goal-8. Check the board for how
+> goal-8 relates to other goals, and message `backend` if you need an API
+> change.
+
+`board_join` answers with every seat, its goal and the recorded relations,
+so the second conversation sees the first one's seat and why the goals are
+coupled.
+
+**Labels** are roles, not names: lowercase, starting with a letter, then
+letters, digits or dashes, 2-32 characters (`backend`, `api-v2`, `docs`).
+`all` is reserved for messages to every seat. A label is held by one
+conversation at a time; a new conversation that joins under a seated label
+takes it over, unread messages included, so a fresh conversation can pick
+up a role from a closed one. A conversation holds one seat; joining again
+moves it. There is no limit on seats, and several may sit on one goal.
+
+**Relations** say how one goal bears on another: `depends_on`, `blocks`,
+`shares_contract` or `related`, always with a reason.
+
+### While they work
+
+- Each prompt you send tells a conversation, in one line, whether it has
+  unread messages and from whom. It then lists their titles
+  (`board_read`), opens the ones it needs, and marks the rest read
+  (`board_ack`).
+- A conversation is not woken by a message: it sees the notice with the
+  next prompt you send it. The board saves you the copying, not the
+  prompting.
+- Ask for a message when it matters ("tell frontend the field was
+  renamed"), or trust the `xoot-workflow` skill, which has Claude post only
+  what the other side must act on: a changed contract, a blocker, a
+  question.
+- Do not put secrets in messages: they cannot be redacted yet.
+
+### Handing a seat to a new conversation
+
+When a conversation grows too long and you continue in a new one with a
+handover, the new one takes over the role and its seat. Add one line to
+the handover:
+
+> Take over the board seat `backend` on goal-7, then read your unread
+> board messages.
+
+The new conversation gets its own board token from the hook and joins
+under the same label; joining under a seated label takes that seat over.
+It keeps the seat's unread messages, its history and the relations
+recorded under it, and the other conversations keep writing to `backend`
+without noticing the switch. Nothing needs freeing first. The old
+conversation no longer holds the seat; do not keep using it for the role,
+since joining again would take the seat back.
+
+`/compact` needs none of this: the conversation keeps its session, and so
+its seat. `/branch` and `--fork-session` start a new session, which joins
+the same way.
+
+### When a conversation is done
+
+Ask it to leave its seat (`board_leave`). If the conversation is already
+closed, free its seat from the dashboard's **Board** tab. Messages and
+relations stay on the board either way.
+
+### What the board costs
+
+The token line at session start, then one line per prompt only while
+something is unread; message bodies only when Claude opens them. The hook
+reads the database once (about 0.3 s) and never writes to it. To turn the
+hook off and keep the plugin's server and skill, set `XOOT_BOARD_HOOK=off`
+in the `env` block of Claude Code's `settings.json` (see
+[Clients](docs/clients.md#the-board-hook)).
+
+### Which setup to use
+
+The board is built for separate **Claude Code conversations on your
+machine**, each with its own context, compacting on its own and lasting as
+long as its work does. It fits best when the streams run in parallel for a
+while and share a contract: an API and its client, a schema and its
+consumers.
+
+- One conversation, or work that is not parallel, gains nothing from it.
+- Chat clients without hooks (Claude Desktop) can join and post, but see
+  unread messages only when they call `board_read`.
+- Everything in xoot is local: the database is on your machine and the MCP
+  server is a local process. Claude sessions that run in the cloud cannot
+  reach it, so the board does not connect them. Tools that coordinate
+  cloud-run threads through their own coordinator already relay between
+  them; use one or the other for a given piece of work.
+
+More: [Concepts](docs/concepts.md#shared-board) and
+[Workflow](docs/workflow.md#two-coding-conversations-side-by-side).
+
 ## Using xoot from the terminal
 
 > **The CLI cannot create items or change their state or parent.** Do that
@@ -331,6 +462,13 @@ older one, and edit its title, body and status.
 
 ![The Decisions tab: decisions grouped by the goal, batch and subtask they were made on](docs/screenshots/decisions.png)
 
+**Board.** The shared board: which conversation holds a seat on which
+goal, with its unread count; how the goals relate and why; and the
+messages as threads, with who has read each one. Looking marks nothing
+read. **Free seat** releases a seat a closed conversation left behind; it
+is refused if another conversation took the seat over since the page
+loaded.
+
 A move, a push and a drop of an item with children show what will happen
 in plain words and apply only once confirmed. An edit to a record someone
 changed meanwhile is refused with what changed; nothing is merged. The
@@ -380,6 +518,10 @@ What you still do by hand:
 - [ ] WSL with `xoot dashboard --open`: install `wslu` (for `wslview`), or
       open the printed URL yourself.
 - [ ] After every upgrade, restart Claude Code and fully restart Desktop.
+- [ ] Shared board: start each parallel conversation inside the project
+      directory and give it its role, goal and label
+      ([how](#start-each-conversation)); free the seats of conversations
+      you closed without leaving.
 
 ## Upgrade, uninstall, data and backups
 

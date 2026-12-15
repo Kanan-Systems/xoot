@@ -5,12 +5,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useChangesPolling } from './useChangesPolling.ts';
 
-const state = vi.hoisted(() => ({ latest: undefined as number | undefined }));
+const state = vi.hoisted(() => ({
+  latest: undefined as number | undefined,
+  mark: 'm0',
+}));
 const invalidate = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock('../api/queries.ts', () => ({
   useChanges: () => ({
-    data: state.latest === undefined ? undefined : { latest_event_id: state.latest },
+    data:
+      state.latest === undefined
+        ? undefined
+        : { latest_event_id: state.latest, board_mark: state.mark },
     dataUpdatedAt: 1,
     isError: false,
   }),
@@ -36,6 +42,7 @@ function setup(prefix: string) {
 describe('useChangesPolling', () => {
   beforeEach(() => {
     state.latest = undefined;
+    state.mark = 'm0';
     invalidate.mockClear();
   });
 
@@ -46,6 +53,16 @@ describe('useChangesPolling', () => {
     hook.rerender({ project: 'x' });
     expect(invalidate).not.toHaveBeenCalled();
     state.latest = 11;
+    hook.rerender({ project: 'x' });
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith(client, 'x');
+  });
+
+  it('invalidates when only the board mark moves', () => {
+    // Board writes record no events, so the id alone would miss them.
+    state.latest = 10;
+    const { client, hook } = setup('x');
+    state.mark = 'm1';
     hook.rerender({ project: 'x' });
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith(client, 'x');

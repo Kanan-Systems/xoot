@@ -1,7 +1,8 @@
 // Live refresh: /changes is polled every POLL_MS, in the background too;
-// when the latest event id moves, every query of the project (tree,
-// backlog, decisions, and any open item or decision) is invalidated, so
-// only a real change costs more than one tiny request.
+// when the latest event id or the board mark moves, every query of the
+// project (tree, backlog, decisions, board, and any open item or decision)
+// is invalidated, so only a real change costs more than one tiny request.
+// The board needs its own mark because board writes record no events.
 import type { QueryClient } from '@tanstack/react-query';
 
 export const POLL_MS = 2000;
@@ -17,12 +18,21 @@ export const queryKeys = {
   decision: (prefix: string, key: string) =>
     ['project', prefix, 'decision', key] as const,
   workflow: (prefix: string) => ['project', prefix, 'workflow'] as const,
+  board: (prefix: string) => ['project', prefix, 'board'] as const,
 };
+
+// What one /changes reading says, as one comparable value.
+export function changeMark(view: {
+  latest_event_id: number;
+  board_mark: string;
+}): string {
+  return `${String(view.latest_event_id)}/${view.board_mark}`;
+}
 
 // The first reading is a baseline, not a change.
 export function changed(
-  previous: number | undefined,
-  next: number | undefined,
+  previous: number | string | undefined,
+  next: number | string | undefined,
 ): boolean {
   return previous !== undefined && next !== undefined && previous !== next;
 }

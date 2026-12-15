@@ -25,6 +25,7 @@ from xoot.server.key_book import KeyBook
 from xoot.server.render import decision_summary, item_summary, tree_entries
 from xoot.server.schemas.blocked_entry import BlockedEntry
 from xoot.services.backlog_reads import backlog_items, backlog_level, blocked_items
+from xoot.services.board_overview import board_mark
 from xoot.services.history_service import latest_event_id
 from xoot.services.lookups import active_workflow
 from xoot.services.project_reads import overview
@@ -191,20 +192,22 @@ def decisions_view(conn: sqlite3.Connection, prefix: str) -> DecisionsView:
 
 def changes_view(conn: sqlite3.Connection, prefix: str) -> ChangesView:
     """
-    Report the project's newest event id, for polling.
+    Report the project's newest event id and board mark, for polling.
 
     Args:
         - conn (sqlite3.Connection): a connection inside a read transaction.
         - prefix (str): the project prefix from the path.
 
     Returns:
-        - view (ChangesView): the latest event id.
+        - view (ChangesView): the latest event id and the board mark.
 
     Raises:
         - ApiError: 404, no such project.
     """
+    project_id = project_of(conn, prefix).id
     return ChangesView(
-        latest_event_id=latest_event_id(conn, project_of(conn, prefix).id)
+        latest_event_id=latest_event_id(conn, project_id),
+        board_mark=board_mark(conn, project_id),
     )
 
 

@@ -12,6 +12,7 @@ import { keyPath } from '../lib/keys.ts';
 import { invalidateProject, queryKeys } from '../lib/polling.ts';
 import { segment, sendJson } from './client.ts';
 import type {
+  BoardView,
   CaptureRequest,
   CoverOutput,
   CoverRequest,
@@ -27,6 +28,7 @@ import type {
   ProjectRenameRequest,
   PushOutput,
   PushRequest,
+  SeatFreeRequest,
 } from './types.gen.ts';
 
 // A PATCH names its record in the path and sends the rest as the body.
@@ -128,5 +130,22 @@ export function useRenameProject(prefix: string) {
     prefix,
     (body: ProjectRenameRequest) => sendJson<ProjectInfo>('PATCH', base(prefix), body),
     [queryKeys.projects()],
+  );
+}
+
+export interface FreeSeat {
+  seatId: number;
+  body: SeatFreeRequest;
+}
+
+// Frees a seat a conversation left behind; the board comes back, and the
+// polling mark refreshes the rest.
+export function useFreeSeat(prefix: string) {
+  return useWrite(prefix, ({ seatId, body }: FreeSeat) =>
+    sendJson<BoardView>(
+      'POST',
+      `${base(prefix)}/board/seats/${String(seatId)}/free`,
+      body,
+    ),
   );
 }

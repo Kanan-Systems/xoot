@@ -94,6 +94,9 @@ reason. When the backend changes the contract, it posts one message to
 `frontend`; the frontend conversation reads it when it is next told it has
 unread messages, and answers only if it must.
 
+The README has opening prompts for both sides, the label rules, and what
+the board costs: [Parallel conversations](../README.md#parallel-conversations-the-shared-board).
+
 ## Paste round-trip tips
 
 - Paste the brief fresh for each exchange: its versions go stale as soon

@@ -19,6 +19,13 @@ All notable changes to xoot. The format follows
   messages, one line counting them by sender label and goal key, never
   titles or bodies. It never creates, migrates or writes the database and
   never blocks a prompt; `XOOT_BOARD_HOOK=off` silences it.
+- Dashboard **Board** tab: seats with their goals and unread counts, goal
+  relations and their reasons, and message threads with who has and has
+  not read each message. Viewing marks nothing read. **Free seat** releases
+  a seat a closed conversation left behind, and is refused (409) if the seat
+  changed hands since the page loaded. API: `GET .../board` and
+  `POST .../board/seats/{id}/free`; `/changes` gains `board_mark`, so the
+  tab refreshes live although board writes record no events.
 
 ### Changed
 

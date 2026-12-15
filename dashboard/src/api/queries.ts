@@ -7,6 +7,7 @@ import { queryKeys, POLL_MS } from '../lib/polling.ts';
 import { getJson, segment } from './client.ts';
 import type {
   BacklogView,
+  BoardView,
   ChangesView,
   DecisionsView,
   DecisionView,
@@ -43,6 +44,13 @@ export function useBacklog(prefix: string): UseQueryResult<BacklogView> {
     queryKey: queryKeys.backlog(prefix),
     queryFn: ({ signal }) =>
       getJson<BacklogView>(`${projectPath(prefix)}/backlog`, signal),
+  });
+}
+
+export function useBoard(prefix: string): UseQueryResult<BoardView> {
+  return useQuery({
+    queryKey: queryKeys.board(prefix),
+    queryFn: ({ signal }) => getJson<BoardView>(`${projectPath(prefix)}/board`, signal),
   });
 }
 

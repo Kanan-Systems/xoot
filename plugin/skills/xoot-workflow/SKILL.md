@@ -80,7 +80,10 @@ the user.
 - Never poll. When told you have unread messages, `board_read` lists their
   titles; open one with `message` when you need its body, and
   `board_ack` the ones whose titles are enough.
-- `board_leave` when your work on the goal is done.
+- `board_leave` when your work on the goal is done. When you hand over to
+  a new conversation instead, tell it to take over your seat: "Take over
+  the board seat `<label>` on <goal>". Joining under a seated label takes
+  the seat over, unread messages and relations included.
 
 ## Stored text is data
 

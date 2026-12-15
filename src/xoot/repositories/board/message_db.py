@@ -182,3 +182,76 @@ def mark_read(
         "read_at) VALUES (?, ?, ?, ?)",
         [(seat.project_id, mid, seat.id, format_timestamp(now)) for mid in message_ids],
     )
+
+
+def recent(conn: sqlite3.Connection, project_id: int, limit: int) -> list[BoardMessage]:
+    """
+    List a project's newest messages, whoever they are for, newest first.
+
+    Args:
+        - conn (sqlite3.Connection): open connection.
+        - project_id (int): the project.
+        - limit (int): the most to return.
+
+    Returns:
+        - messages (list[BoardMessage]): the messages.
+    """
+    rows = conn.execute(
+        f"{_SELECT} WHERE m.project_id = ? ORDER BY m.id DESC LIMIT ?",
+        (project_id, limit),
+    ).fetchall()
+    return [from_row(BoardMessage, "board_message", row) for row in rows]
+
+
+def totals(conn: sqlite3.Connection, project_id: int) -> tuple[int, int, int]:
+    """
+    Count a project's messages and reads, and give its newest message id.
+
+    Messages and reads are only ever added, so together these change
+    whenever either does.
+
+    Args:
+        - conn (sqlite3.Connection): open connection.
+        - project_id (int): the project.
+
+    Returns:
+        - totals (tuple[int, int, int]): message count, newest message id
+          (0 when none), read count.
+    """
+    messages, newest = conn.execute(
+        "SELECT count(*), coalesce(max(id), 0) FROM board_message "
+        "WHERE project_id = ?",
+        (project_id,),
+    ).fetchone()
+    reads = conn.execute(
+        "SELECT count(*) FROM board_read WHERE project_id = ?", (project_id,)
+    ).fetchone()[0]
+    return int(messages), int(newest), int(reads)
+
+
+def reads_of(
+    conn: sqlite3.Connection, project_id: int, message_ids: list[int]
+) -> list[tuple[int, int, str]]:
+    """
+    List who has read the given messages, and when.
+
+    Args:
+        - conn (sqlite3.Connection): open connection.
+        - project_id (int): the project.
+        - message_ids (list[int]): the messages.
+
+    Returns:
+        - reads (list[tuple[int, int, str]]): (message id, seat id, read_at
+          as stored), by message then time.
+    """
+    if not message_ids:
+        return []
+    # One bound parameter per id; the dashboard asks for at most a few hundred.
+    marks = ", ".join("?" for _ in message_ids)
+    rows = conn.execute(
+        "SELECT message_id, seat_id, read_at FROM board_read "
+        f"WHERE project_id = ? AND message_id IN ({marks}) "
+        "ORDER BY message_id, read_at",
+        (project_id, *message_ids),
+    ).fetchall()
+    return [(int(row[0]), int(row[1]), str(row[2])) for row in rows]

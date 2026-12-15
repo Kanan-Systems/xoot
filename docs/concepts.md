@@ -178,6 +178,9 @@ on the board instead of through the user.
   reply without an addressee goes back to the sender.
 - Reading is pull only: `board_read` lists unread titles, opening one marks
   it read, and `board_ack` marks titles read without opening them.
+- The dashboard's Board tab shows the seats, relations and messages with
+  their read state, and can free a seat a closed conversation left behind.
+  It never marks a message read: read state belongs to the seats.
 - In Claude Code the plugin's hook gives each conversation its board token
   and, before each prompt, one line counting its unread messages by sender
   label and goal key. Chat clients without hooks see unread messages only

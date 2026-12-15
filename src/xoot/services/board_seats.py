@@ -8,10 +8,13 @@ switching labels leaves the old one. The board writes no events; it is
 coordination between conversations, not the project's history.
 """
 
+import hashlib
 import sqlite3
 from datetime import UTC, datetime
 
 from xoot.exceptions.board_error import BoardError
+from xoot.exceptions.not_found_error import NotFoundError
+from xoot.exceptions.seat_changed_error import SeatChangedError
 from xoot.models.board.board_seat import BoardSeat
 from xoot.models.board.goal_relation import GoalRelation
 from xoot.models.board.relation_draft import RelationDraft
@@ -26,6 +29,7 @@ from xoot.store.store import Store
 
 # Sending to "all" addresses every seat, so no seat may be called that.
 EVERYONE = "all"
+HOLDER_LENGTH = 12
 
 
 def join(store: Store, project_id: int, request: SeatRequest) -> SeatResult:
@@ -84,6 +88,58 @@ def leave(store: Store, project_id: int, session: str) -> BoardSeat:
     now = datetime.now(UTC)
     with store.write() as conn:
         seat = require_seat(conn, project_id, session)
+        return seat_db.leave(conn, seat.id, now)
+
+
+def holder_of(session: str) -> str:
+    """
+    Fingerprint the session holding a seat, without revealing it.
+
+    The dashboard shows and sends this back when freeing a seat, so a seat
+    another conversation has taken over since the page loaded is refused.
+
+    Args:
+        - session (str): the session token.
+
+    Returns:
+        - holder (str): HOLDER_LENGTH lowercase hex digits.
+    """
+    return hashlib.sha256(session.encode()).hexdigest()[:HOLDER_LENGTH]
+
+
+def free(store: Store, project_id: int, seat_id: int, holder: str) -> BoardSeat:
+    """
+    Free a seat on the user's behalf, as board_leave would for its session.
+
+    For seats left behind by conversations that ended without leaving.
+
+    Args:
+        - store (Store): the database.
+        - project_id (int): the project.
+        - seat_id (int): the seat.
+        - holder (str): holder_of the session the caller saw on the seat.
+
+    Returns:
+        - seat (BoardSeat): the seat as left.
+
+    Raises:
+        - NotFoundError: no such seat in the project.
+        - SeatChangedError: the seat has left, or another session holds it now.
+        - InvalidIdError: an id is not an int id.
+    """
+    check_id("project_id", project_id)
+    check_id("seat_id", seat_id)
+    now = datetime.now(UTC)
+    with store.write() as conn:
+        seat = seat_db.get(conn, seat_id)
+        if seat is None or seat.project_id != project_id:
+            raise NotFoundError("board seat", seat_id)
+        if seat.left_at is not None:
+            raise SeatChangedError(f"seat {seat.label} has already left")
+        if holder_of(seat.session) != holder:
+            raise SeatChangedError(
+                f"seat {seat.label} is now held by another conversation; reload"
+            )
         return seat_db.leave(conn, seat.id, now)
 
 

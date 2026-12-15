@@ -182,3 +182,20 @@ def _require(conn: sqlite3.Connection, seat_id: int) -> BoardSeat:
     if seat is None:
         raise StaleWriteError("a board seat vanished inside its own transaction")
     return seat
+
+
+def of_project(conn: sqlite3.Connection, project_id: int) -> list[BoardSeat]:
+    """
+    List every seat of a project, left ones included, oldest first.
+
+    Args:
+        - conn (sqlite3.Connection): open connection.
+        - project_id (int): the project.
+
+    Returns:
+        - seats (list[BoardSeat]): the seats.
+    """
+    rows = conn.execute(
+        f"{_SELECT} WHERE project_id = ? ORDER BY id", (project_id,)
+    ).fetchall()
+    return [from_row(BoardSeat, "board_seat", row) for row in rows]

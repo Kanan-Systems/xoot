@@ -180,6 +180,244 @@
       "title": "BlockedEntry",
       "type": "object"
     },
+    "BoardMessageView": {
+      "description": "A message as the board tools list it, with its body always filled and\nits read state. unread_by lists the active seats it is for that have\nnot read it.",
+      "properties": {
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "read_by": {
+          "items": {
+            "$ref": "#/$defs/BoardReadView"
+          },
+          "title": "Read By",
+          "type": "array"
+        },
+        "reply_to": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reply To"
+        },
+        "sender": {
+          "title": "Sender",
+          "type": "string"
+        },
+        "sent_at": {
+          "title": "Sent At",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "unread_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unread By",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "sender",
+        "to",
+        "reply_to",
+        "title",
+        "sent_at",
+        "body",
+        "read_by",
+        "unread_by"
+      ],
+      "title": "BoardMessageView",
+      "type": "object"
+    },
+    "BoardReadView": {
+      "description": "One seat that has read a message, by label, and when.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "read_at": {
+          "title": "Read At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "read_at"
+      ],
+      "title": "BoardReadView",
+      "type": "object"
+    },
+    "BoardRelationView": {
+      "description": "How from_goal bears on to_goal, why, and the label that said so.",
+      "properties": {
+        "by": {
+          "title": "By",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "from_goal": {
+          "title": "From Goal",
+          "type": "string"
+        },
+        "from_title": {
+          "title": "From Title",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RelationKind"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "to_goal": {
+          "title": "To Goal",
+          "type": "string"
+        },
+        "to_title": {
+          "title": "To Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_goal",
+        "from_title",
+        "to_goal",
+        "to_title",
+        "kind",
+        "reason",
+        "by",
+        "created_at"
+      ],
+      "title": "BoardRelationView",
+      "type": "object"
+    },
+    "BoardSeatView": {
+      "description": "A seat as the dashboard shows it. holder fingerprints the session that\nholds it (never the session itself); freeing the seat sends it back.\nunread is what the seat has not read yet, 0 once it has left.",
+      "properties": {
+        "client": {
+          "title": "Client",
+          "type": "string"
+        },
+        "goal": {
+          "title": "Goal",
+          "type": "string"
+        },
+        "goal_title": {
+          "title": "Goal Title",
+          "type": "string"
+        },
+        "holder": {
+          "title": "Holder",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "joined_at": {
+          "title": "Joined At",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "left_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Left At"
+        },
+        "unread": {
+          "title": "Unread",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "goal",
+        "goal_title",
+        "client",
+        "joined_at",
+        "left_at",
+        "holder",
+        "unread"
+      ],
+      "title": "BoardSeatView",
+      "type": "object"
+    },
+    "BoardView": {
+      "description": "The project's board: every seat (left ones too), the goal relations and\nthe newest messages, newest first. older counts the messages not shown.",
+      "properties": {
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/BoardMessageView"
+          },
+          "title": "Messages",
+          "type": "array"
+        },
+        "older": {
+          "title": "Older",
+          "type": "integer"
+        },
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/BoardRelationView"
+          },
+          "title": "Relations",
+          "type": "array"
+        },
+        "seats": {
+          "items": {
+            "$ref": "#/$defs/BoardSeatView"
+          },
+          "title": "Seats",
+          "type": "array"
+        }
+      },
+      "required": [
+        "project",
+        "seats",
+        "relations",
+        "messages",
+        "older"
+      ],
+      "title": "BoardView",
+      "type": "object"
+    },
     "BriefView": {
       "description": "The brief_get picture without its MCP-only fields: counts, open goals\nwith batch progress, work in flight, what open backlog blocks, open\nbacklog per level, recent decisions and the workflow.",
       "properties": {
@@ -345,15 +583,20 @@
       "type": "object"
     },
     "ChangesView": {
-      "description": "The project's newest event id; the dashboard polls it for changes.",
+      "description": "The project's newest event id, and board_mark for the board, which\nwrites no events; the dashboard polls both for changes.",
       "properties": {
+        "board_mark": {
+          "title": "Board Mark",
+          "type": "string"
+        },
         "latest_event_id": {
           "title": "Latest Event Id",
           "type": "integer"
         }
       },
       "required": [
-        "latest_event_id"
+        "latest_event_id",
+        "board_mark"
       ],
       "title": "ChangesView",
       "type": "object"
@@ -1683,6 +1926,35 @@
         "key"
       ],
       "title": "PushRequest",
+      "type": "object"
+    },
+    "RelationKind": {
+      "description": "Read from the first goal: it depends on, blocks, shares a contract with\n(an API, a schema, a file format), or is otherwise related to the second.",
+      "enum": [
+        "depends_on",
+        "blocks",
+        "shares_contract",
+        "related"
+      ],
+      "title": "RelationKind",
+      "type": "string"
+    },
+    "SeatFreeRequest": {
+      "additionalProperties": false,
+      "description": "The holder fingerprint the Board tab showed for the seat: the seat is\nfreed only if the same conversation still holds it.",
+      "properties": {
+        "holder": {
+          "maxLength": 12,
+          "minLength": 12,
+          "pattern": "^[0-9a-f]+$",
+          "title": "Holder",
+          "type": "string"
+        }
+      },
+      "required": [
+        "holder"
+      ],
+      "title": "SeatFreeRequest",
       "type": "object"
     },
     "StateSpec": {

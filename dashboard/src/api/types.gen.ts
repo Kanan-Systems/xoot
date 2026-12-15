@@ -30,6 +30,14 @@ export type Category =
  */
 export type ItemKind = 'goal' | 'batch' | 'subtask' | 'backlog';
 /**
+ * Read from the first goal: it depends on, blocks, shares a contract with
+ * (an API, a schema, a file format), or is otherwise related to the second.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "RelationKind".
+ */
+export type RelationKind = 'depends_on' | 'blocks' | 'shares_contract' | 'related';
+/**
  * Superseded is terminal and only reached by a newer decision.
  *
  * This interface was referenced by `XootDashboardApi`'s JSON-Schema
@@ -119,6 +127,84 @@ export interface BacklogView {
 export interface BlockedEntry {
   key: string;
   open_backlog: number;
+}
+/**
+ * A message as the board tools list it, with its body always filled and
+ * its read state. unread_by lists the active seats it is for that have
+ * not read it.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "BoardMessageView".
+ */
+export interface BoardMessageView {
+  body: string;
+  id: number;
+  read_by: BoardReadView[];
+  reply_to: number | null;
+  sender: string;
+  sent_at: string;
+  title: string;
+  to: string;
+  unread_by: string[];
+}
+/**
+ * One seat that has read a message, by label, and when.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "BoardReadView".
+ */
+export interface BoardReadView {
+  label: string;
+  read_at: string;
+}
+/**
+ * How from_goal bears on to_goal, why, and the label that said so.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "BoardRelationView".
+ */
+export interface BoardRelationView {
+  by: string;
+  created_at: string;
+  from_goal: string;
+  from_title: string;
+  kind: RelationKind;
+  reason: string;
+  to_goal: string;
+  to_title: string;
+}
+/**
+ * A seat as the dashboard shows it. holder fingerprints the session that
+ * holds it (never the session itself); freeing the seat sends it back.
+ * unread is what the seat has not read yet, 0 once it has left.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "BoardSeatView".
+ */
+export interface BoardSeatView {
+  client: string;
+  goal: string;
+  goal_title: string;
+  holder: string;
+  id: number;
+  joined_at: string;
+  label: string;
+  left_at: string | null;
+  unread: number;
+}
+/**
+ * The project's board: every seat (left ones too), the goal relations and
+ * the newest messages, newest first. older counts the messages not shown.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "BoardView".
+ */
+export interface BoardView {
+  messages: BoardMessageView[];
+  older: number;
+  project: string;
+  relations: BoardRelationView[];
+  seats: BoardSeatView[];
 }
 /**
  * The brief_get picture without its MCP-only fields: counts, open goals
@@ -257,12 +343,14 @@ export interface ChangeEntry {
   key: string;
 }
 /**
- * The project's newest event id; the dashboard polls it for changes.
+ * The project's newest event id, and board_mark for the board, which
+ * writes no events; the dashboard polls both for changes.
  *
  * This interface was referenced by `XootDashboardApi`'s JSON-Schema
  * via the `definition` "ChangesView".
  */
 export interface ChangesView {
+  board_mark: string;
   latest_event_id: number;
 }
 /**
@@ -606,6 +694,16 @@ export interface PushOutput {
 export interface PushRequest {
   confirm_token?: string | null;
   key: string;
+}
+/**
+ * The holder fingerprint the Board tab showed for the seat: the seat is
+ * freed only if the same conversation still holds it.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "SeatFreeRequest".
+ */
+export interface SeatFreeRequest {
+  holder: string;
 }
 /**
  * An item and its depth below the query's roots.
