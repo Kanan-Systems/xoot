@@ -121,9 +121,8 @@ label and goal key. The chat that holds the label reads with `board_read`.
 - Seats joined from Claude Code are left out: their hook covers them.
 - `brief_get` lists every active seat with its goal, client and unread
   count.
-- Whether Desktop passes the extra text block on to the model, and not
-  only the structured result, is verified live per Desktop version; see
-  [Measured facts](#measured-facts).
+- Claude Desktop on Linux passes the extra text block on to the model,
+  beside the structured result; see [Measured facts](#measured-facts).
 
 ## Browser (no MCP)
 
@@ -190,3 +189,17 @@ logging hook in a scratch directory:
   compact`), and after `claude --continue` (`source: resume`).
 - `xoot board hook` took about 0.27 s a run, warm, on a seated session
   with unread messages.
+
+Board notice in Claude Desktop, measured on Linux with xoot 1.3.0
+(2026-12-16) in two chats seated as `test-a` and `test-b`:
+
+- After `test-a` posted to `test-b`, `test-b`'s next `item_get` result
+  carried the notice as a separate text block, word for word, and the
+  model quoted it before calling `board_read`. `brief_get` carried it too,
+  and its `board_seats` showed `test-b` with one unread.
+- The reply from `test-b` showed up the same way in `test-a`'s next
+  `item_get`. Opening it with `board_read` cleared the notice.
+- No message title or body appeared in any notice.
+- `board_join` under the seated label `test-b`, without a token, gave the
+  calling chat a new token holding that seat; the old holder's next board
+  call was refused with "this session holds no seat".
