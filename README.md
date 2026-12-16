@@ -18,8 +18,10 @@ dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
 
-Status: 1.2.0. Changes per release:
+Status: 1.3.0. Changes per release:
 [CHANGELOG.md](CHANGELOG.md).
+Last stable release: 1.2.0 (tag `v1.2.0`, database schema 5). To go
+back to it, see [Roll back](#roll-back).
 
 ## How the pieces fit
 
@@ -248,14 +250,16 @@ plan flags it as POSSIBLE ENCODING DAMAGE, so read the titles before y.
 
 ## Parallel conversations: the shared board
 
-When two or more Claude Code conversations work on one project at the same
-time, they coordinate on the board instead of through you copying messages
+When two or more conversations, in Claude Code or in Claude Desktop, work
+on one project at the same time, they coordinate on the board instead of through you copying messages
 between them. Each conversation takes a **seat** on the goal it works on,
 under a **label** such as `backend` or `frontend`. It records how its goal
 relates to the others and why, and leaves the others short **messages**.
-Nothing is pushed into a conversation: before each prompt you send, the
-plugin's hook adds one line such as `xoot board: 2 unread from backend
-(goal-7)`, and Claude opens a message only if it needs it.
+Nothing is pushed into a conversation: in Claude Code, before each prompt
+you send, the plugin's hook adds one line such as `xoot board: 2 unread
+from backend (goal-7)`; in Claude Desktop, the same kind of line comes
+with each xoot tool result (see [In Claude Desktop](#in-claude-desktop)).
+Claude opens a message only if it needs it.
 
 ### Before you start
 
@@ -266,6 +270,9 @@ plugin's hook adds one line such as `xoot board: 2 unread from backend
   frontend. Plan them first, in a chat or in one of the conversations.
 - Each conversation is started inside a registered project directory. That
   is what makes the hook give it its board token at start.
+- For Claude Desktop chats: xoot 1.3.0 or later, and xoot in Desktop's
+  config (see [Claude Desktop](#claude-desktop)). Desktop and Claude Code
+  share one board per project, since both use the same database.
 
 ### Start each conversation
 
@@ -337,6 +344,32 @@ since joining again would take the seat back.
 its seat. `/branch` and `--fork-session` start a new session, which joins
 the same way.
 
+### In Claude Desktop
+
+Desktop has no hooks and runs one xoot server for all its chats, so xoot
+cannot tell which chat is calling. Instead, every xoot tool result a chat
+gets ends with one line per **chat seat** of that project that has unread
+messages, for example:
+
+> xoot board: seat lane2 has 1 unread from lane1 (goal-3). If you hold
+> seat lane2, call board_read with your board token; if you lost it,
+> board_join again with label lane2.
+
+The chat holding `lane2` recognizes its label and reads; the others ignore
+the line. Only labels and goal keys appear, never titles or bodies, and
+`brief_get` lists every seat with its unread count. Claude Code seats are
+left out of these lines, since their hook already tells them.
+
+- **The token.** `board_join` without a token makes one and returns it; the
+  chat keeps it in its context. A chat that has lost it joins again under
+  the same label: that takes the seat over, unread messages included.
+- **The project.** The line comes only when the call names its project
+  (the `project` argument or a `prefix:` key), which chats do anyway.
+- **Project instructions.** Put the seat in the Desktop project's
+  instructions, for example: "At the start, read the brief and take the
+  board seat `lane2` on goal-6 of project luum. Post to `lane1` only when
+  the contract changes or you are blocked."
+
 ### When a conversation is done
 
 Ask it to leave its seat (`board_leave`). If the conversation is already
@@ -361,8 +394,8 @@ while and share a contract: an API and its client, a schema and its
 consumers.
 
 - One conversation, or work that is not parallel, gains nothing from it.
-- Chat clients without hooks (Claude Desktop) can join and post, but see
-  unread messages only when they call `board_read`.
+- Claude Desktop chats are seats like any other; they learn of unread
+  messages from the line on each xoot tool result instead of a hook.
 - Everything in xoot is local: the database is on your machine and the MCP
   server is a local process. Claude sessions that run in the cloud cannot
   reach it, so the board does not connect them. Tools that coordinate
@@ -608,6 +641,20 @@ uv tool uninstall xoot
 Also remove `xoot` from Claude Desktop's config. The database is kept:
 delete `$XDG_DATA_HOME/xoot/` (default `~/.local/share/xoot/`) or your
 `--db` file yourself.
+
+### Roll back
+
+The last stable release is **1.2.0** (tag `v1.2.0`, database schema 5).
+To return to it from a later release:
+
+1. Stop every client and the dashboard as in the upgrade steps above.
+2. If the later release migrated the database past schema 5, restore the
+   copy it made first (`xoot.db.pre-v6` for schema 6) over `xoot.db`, or a
+   backup taken before the upgrade. A release that kept schema 5 needs no
+   restore.
+3. `git checkout v1.2.0`, then run `./install.sh` again and let it refresh
+   the plugin, so the board hook matches the server.
+4. Start the clients again and check `xoot-mcp --version` prints 1.2.0.
 
 ## Troubleshooting
 

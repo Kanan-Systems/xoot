@@ -9,7 +9,7 @@ import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-RELEASE = "1.2.0"
+RELEASE = "1.3.0"
 
 
 def _versions() -> dict[str, str]:

@@ -80,6 +80,10 @@ the user.
 - Never poll. When told you have unread messages, `board_read` lists their
   titles; open one with `message` when you need its body, and
   `board_ack` the ones whose titles are enough.
+- In a chat client (Claude Desktop) there is no hook. A tool result may end
+  with `xoot board: seat <label> has N unread ...`: act on it only when
+  `<label>` is your seat. Keep the token `board_join` returned; if you lost
+  it, `board_join` again under your label to take your seat back.
 - `board_leave` when your work on the goal is done. When you hand over to
   a new conversation instead, tell it to take over your seat: "Take over
   the board seat `<label>` on <goal>". Joining under a seated label takes

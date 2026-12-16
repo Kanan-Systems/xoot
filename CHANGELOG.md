@@ -4,6 +4,31 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Board notice for chat clients (Claude Desktop), which have no hooks:
+  each tool result a chat client gets ends with one text line per chat
+  seat of the call's project that has unread messages, naming the seat by
+  label with its unread counts by sender label and goal key. Never titles
+  or bodies. The project comes from the `project` argument or a `prefix:`
+  key; `board_read`, `board_ack` and failed calls get no line, and seats
+  joined from Claude Code are left out (their hook covers them). A notice
+  that cannot be built never fails the call.
+- `brief_get` gains `board_seats`: every active seat with its label, goal
+  key, client and unread count. The dashboard's brief leaves it out (the
+  Board tab shows seats).
+- README: a Roll back section naming the last stable release (1.2.0, tag
+  `v1.2.0`, schema 5), and an "In Claude Desktop" part in the board
+  section. `docs/clients.md` and the `xoot-workflow` skill describe the
+  chat notice.
+
+### Changed
+
+- No schema change: 1.3.0 runs on the schema 5 database of 1.2.0, so going
+  back to 1.2.0 needs no restore.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

@@ -1,5 +1,6 @@
 """
-The lines the Claude Code board hook adds to a conversation's context.
+The lines that tell a conversation it has unread board messages: the
+Claude Code hook's, and the ones chat clients get with each tool result.
 
 Only seat labels and goal keys ever appear: both are slugs xoot validated,
 so another conversation's message titles and bodies cannot reach this
@@ -11,6 +12,7 @@ import re
 import sqlite3
 
 from xoot.models.board.board_seat import BoardSeat
+from xoot.models.event.client import Client
 from xoot.repositories.board import seat_db
 from xoot.repositories.item import item_db
 from xoot.services.board_messages import unread_summary
@@ -18,6 +20,8 @@ from xoot.services.project_resolver import ancestors, by_paths
 
 SESSION_START = "SessionStart"
 USER_PROMPT_SUBMIT = "UserPromptSubmit"
+# A board has a few seats; the cap only bounds what one result can carry.
+CHAT_SEATS_MAX = 10
 
 # The board tools' board_token pattern: an id outside it could not be used,
 # and echoing it unchecked would let odd input into the context.
@@ -79,6 +83,47 @@ def unread_line(conn: sqlite3.Connection, seat: BoardSeat) -> str | None:
           (goal-7), 1 from frontend (goal-8). ..." for several, or None when
           nothing is unread.
     """
+    summary = _unread_summary_text(conn, seat)
+    if summary is None:
+        return None
+    return f"xoot board: {summary}. Call board_read to list them."
+
+
+def chat_seat_lines(conn: sqlite3.Connection, project_id: int) -> list[str]:
+    """
+    Summarize the unread messages of every chat seat of a project.
+
+    Claude Desktop runs one server for all its chats and has no hooks, so
+    the server cannot tell which chat is calling. Each chat seat is named
+    by its label instead, and the chat holding that label recognizes it.
+    Code seats are left out: their hook already tells them.
+
+    Args:
+        - conn (sqlite3.Connection): a connection inside a read transaction.
+        - project_id (int): the call's project.
+
+    Returns:
+        - lines (list[str]): one line per chat seat with unread messages,
+          at most CHAT_SEATS_MAX; empty when none has any.
+    """
+    lines = []
+    for seat in seat_db.active(conn, project_id):
+        if seat.client is not Client.CHAT:
+            continue
+        summary = _unread_summary_text(conn, seat)
+        if summary is None:
+            continue
+        lines.append(
+            f"xoot board: seat {seat.label} has {summary}. If you hold seat "
+            f"{seat.label}, call board_read with your board token; if you "
+            f"lost it, board_join again with label {seat.label}."
+        )
+        if len(lines) == CHAT_SEATS_MAX:
+            break
+    return lines
+
+
+def _unread_summary_text(conn: sqlite3.Connection, seat: BoardSeat) -> str | None:
     counts = unread_summary(conn, seat)
     if not counts:
         return None
@@ -93,4 +138,4 @@ def unread_line(conn: sqlite3.Connection, seat: BoardSeat) -> str | None:
     else:
         each = ", ".join(f"{count} {source}" for count, source in parts)
         summary = f"{sum(count for count, _ in parts)} unread: {each}"
-    return f"xoot board: {summary}. Call board_read to list them."
+    return summary

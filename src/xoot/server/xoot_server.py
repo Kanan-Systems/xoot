@@ -8,6 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import CallToolResult, InputRequiredResult
 from pydantic import ValidationError
 
+from xoot.server.board_hint import is_chat, with_board_notice
 from xoot.server.errors import safe_message
 
 
@@ -19,7 +20,7 @@ class XootServer(MCPServer):
     call; db_calls counts the calls still running, so a shutdown can wait
     for their transactions to end. call_tool rewrites the SDK's
     argument-validation error, whose text quotes the rejected input, into
-    field locations only.
+    field locations only, and gives chat clients the board's unread notice.
     """
 
     def __init__(self, db_path: Path, **kwargs: Any) -> None:
@@ -49,14 +50,15 @@ class XootServer(MCPServer):
             - context (Context | None): the request context.
 
         Returns:
-            - result (CallToolResult | InputRequiredResult): the SDK's result.
+            - result (CallToolResult | InputRequiredResult): the SDK's result;
+              for a chat client, plus the board's unread notice.
 
         Raises:
             - ToolError: the tool failed; for invalid arguments the message
               names field locations only.
         """
         try:
-            return await super().call_tool(name, arguments, context)
+            result = await super().call_tool(name, arguments, context)
         except UnexpectedToolError:
             raise
         except ToolError as exc:
@@ -65,3 +67,6 @@ class XootServer(MCPServer):
                 message = f"Error executing tool {name}: {safe_message(exc.__cause__)}"
                 raise ToolError(message) from exc.__cause__
             raise
+        if isinstance(result, CallToolResult) and is_chat(context):
+            return await with_board_notice(self.db_path, name, arguments, result)
+        return result

@@ -9,12 +9,14 @@ from xoot.models.project.project import Project
 from xoot.models.project.project_overview import ProjectOverview
 from xoot.models.workflow.category import TERMINAL_CATEGORIES, Category
 from xoot.models.workflow.workflow_definition import WorkflowDefinition
+from xoot.repositories.board import message_db, seat_db
 from xoot.repositories.decision import decision_db
 from xoot.repositories.item import item_db
 from xoot.server.key_book import KeyBook
 from xoot.server.render import decision_summary, item_summary
 from xoot.server.schemas.blocked_entry import BlockedEntry
 from xoot.server.schemas.brief_output import BriefOutput
+from xoot.server.schemas.brief_seat_entry import BriefSeatEntry
 from xoot.server.schemas.goal_progress_entry import GoalProgressEntry
 from xoot.server.schemas.item_summary import ItemSummary
 from xoot.server.schemas.literals import ResolvedBy
@@ -56,7 +58,8 @@ def build_brief(
 ) -> BriefOutput:
     """
     Summarize a project: open goals and their progress, work in flight,
-    what backlog blocks, backlog per level, decisions and the workflow.
+    what backlog blocks, backlog per level, decisions, the workflow and the
+    board's seats.
 
     Args:
         - conn (sqlite3.Connection): a connection inside a read transaction.
@@ -95,7 +98,26 @@ def build_brief(
         backlog_counts=backlog_counts(conn, project.id),
         recent_decisions=[decision_summary(book, d) for d in decisions],
         workflow=_workflow(definition),
+        board_seats=_board_seats(conn, book, project),
     )
+
+
+def _board_seats(
+    conn: sqlite3.Connection, book: KeyBook, project: Project
+) -> list[BriefSeatEntry]:
+    entries = []
+    for seat in seat_db.active(conn, project.id)[:LIST_MAX]:
+        goal = book.item_key(seat.goal_item_id) or "?"
+        unread = sum(count for _, count in message_db.unread_by_sender(conn, seat))
+        entries.append(
+            BriefSeatEntry(
+                label=seat.label,
+                goal=goal,
+                client=seat.client.value,
+                unread=unread,
+            )
+        )
+    return entries
 
 
 def _open_goals(

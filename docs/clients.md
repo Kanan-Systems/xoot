@@ -106,6 +106,25 @@ What to expect:
   pushes return a plan and a single-use `confirm_token` first, and write
   nothing until the same call is repeated with that token.
 
+### The board in Desktop
+
+Desktop runs no hooks, and its xoot servers serve every chat, so a server
+cannot tell which chat is calling. From 1.3.0, each tool result Desktop
+gets (any client whose name lacks `claude-code`) ends with one extra text
+block when a **chat** seat of the call's project has unread messages: one
+line per such seat, naming it by label with its unread counts by sender
+label and goal key. The chat that holds the label reads with `board_read`.
+
+- The project comes from the `project` argument or a `prefix:` key; a
+  call naming neither (`projects_list`) gets no line.
+- `board_read` and `board_ack` get no line; nor does a failed call.
+- Seats joined from Claude Code are left out: their hook covers them.
+- `brief_get` lists every active seat with its goal, client and unread
+  count.
+- Whether Desktop passes the extra text block on to the model, and not
+  only the structured result, is verified live per Desktop version; see
+  [Measured facts](#measured-facts).
+
 ## Browser (no MCP)
 
 Chats without MCP, such as claude.ai in a browser, use paste mode (block

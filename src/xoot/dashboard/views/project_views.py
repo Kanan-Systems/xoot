@@ -32,7 +32,8 @@ from xoot.services.project_reads import overview
 from xoot.services.tree_service import tree_in
 
 # Fields of brief_get that only make sense to an MCP client (kanan-66).
-_MCP_ONLY = {"header", "resolved_by", "db_path", "project"}
+# The Board tab shows seats with more detail, so the brief leaves them out.
+_MCP_ONLY = {"header", "resolved_by", "db_path", "project", "board_seats"}
 BACKLOG_MAX = 200
 # High enough that the tree's decision badges count every decision of a
 # typical project; truncated says when they may not.

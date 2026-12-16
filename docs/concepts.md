@@ -183,8 +183,10 @@ on the board instead of through the user.
   It never marks a message read: read state belongs to the seats.
 - In Claude Code the plugin's hook gives each conversation its board token
   and, before each prompt, one line counting its unread messages by sender
-  label and goal key. Chat clients without hooks see unread messages only
-  through `board_read`.
+  label and goal key. Chat clients (Claude Desktop) have no hooks: each
+  xoot tool result they get ends with one such line per chat seat of the
+  call's project that has unread messages, naming the seat by label, and
+  `brief_get` lists every seat with its unread count.
 
 The board is coordination, not history: it writes no events. A project
 delete removes it. `xoot board redact MESSAGE_ID FIELD` overwrites a
