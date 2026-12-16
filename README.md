@@ -405,6 +405,45 @@ consumers.
 More: [Concepts](docs/concepts.md#shared-board) and
 [Workflow](docs/workflow.md#two-coding-conversations-side-by-side).
 
+### Several projects at once
+
+One database holds every project, and each project has its own items,
+decisions and board. Starting a second project leaves the first one's
+goals, seats and unread messages as they are.
+
+Say `shop` is tracked already, with conversations seated as `backend` and
+`frontend`, and you start `notes`:
+
+1. Register the new project from its first directory, then add the others:
+   ```sh
+   cd ~/code/notes-api
+   xoot init --prefix notes --name "Notes" --alias notes
+   xoot project add-path ~/code/notes-web --project notes
+   ```
+2. Plan its goals in a conversation started in one of those directories.
+3. Start each of its conversations inside a `notes` directory and seat it
+   on a `notes` goal. Reusing the labels `backend` and `frontend` is fine:
+   a label is unique within its project, so `notes` seats never take over
+   `shop` seats.
+
+How a conversation knows its project:
+
+- **Claude Code**: by the directory it was started in. The longest
+  registered path containing it wins, so a directory registered to `notes`
+  inside a folder registered to another project belongs to `notes`. The
+  hook reports only that project's board, whatever `--add-dir` adds.
+- **Every client**: a `project` argument or a `prefix:` key on a call
+  overrides the directory, which is how a conversation reads another
+  project. Pass it whenever the directory alone is ambiguous.
+
+A board does not cross projects: a `notes` seat cannot post to a `shop`
+seat. Work one project needs from another goes in as a backlog item on the
+other project (or through you).
+
+Directories shared by several projects, such as common infrastructure,
+belong to one registered project of their own. Give them a conversation
+seated there, so the product projects do not both edit them.
+
 ## Using xoot from the terminal
 
 > **The CLI cannot create items or change their state or parent.** Do that
