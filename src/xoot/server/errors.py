@@ -22,6 +22,7 @@ from xoot.exceptions.legacy_database_error import LegacyDatabaseError
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.open_children_error import OpenChildrenError
 from xoot.exceptions.plan_size_error import PlanSizeError
+from xoot.exceptions.planning_error import PlanningError
 from xoot.exceptions.qualifier_error import QualifierError
 from xoot.exceptions.schema_version_error import SchemaVersionError
 from xoot.exceptions.stale_write_error import StaleWriteError
@@ -53,10 +54,10 @@ from xoot.utils.keys import is_key
 TOOL_ARGUMENTS = frozenset(
     {
         "at", "batch", "board_token", "body", "changes", "confirm_token",
-        "depth", "expected_version", "found_on", "goal", "include_closed",
+        "depth", "due", "expected_version", "found_on", "goal", "include_closed",
         "include_done", "items", "key", "kind", "label", "limit", "message",
         "messages", "owner", "parent", "project", "relations",
-        "reply_to", "root", "status", "supersedes", "title", "to",
+        "reply_to", "root", "start", "status", "supersedes", "title", "to",
     }
 )  # fmt: skip
 
@@ -103,7 +104,7 @@ _REASONS: dict[type[XootError], str] = {
 _DETAILED: tuple[type[XootError], ...] = (
     BacklogError, BoardError, ConfirmTokenError, DecisionError,
     LegacyDatabaseError,
-    OpenChildrenError, PlanSizeError, QualifierError, StoredDataError,
+    OpenChildrenError, PlanningError, PlanSizeError, QualifierError, StoredDataError,
 )  # fmt: skip
 
 

@@ -21,6 +21,7 @@ from xoot.cli.commands import (
     workflow,
 )
 from xoot.cli.parser_options import confirm, global_options, select
+from xoot.cli.parser_planning import add_planning
 from xoot.cli.parser_project import add_backlog, add_project
 from xoot.dashboard.ports import DEFAULT_PORT
 from xoot.models.event.redactable_field import RedactableField
@@ -47,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_project(commands, common)
     _views(commands, common)
     add_backlog(commands, common)
+    add_planning(commands, common)
     _workflow(commands, common)
     _redact(commands, common)
     _paste(commands, common)

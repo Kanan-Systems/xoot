@@ -5,6 +5,7 @@ any SQL runs, so nothing can be selected or written through type affinity.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 import pytest
 
@@ -26,6 +27,7 @@ from xoot.models.item.item_draft import ItemDraft
 from xoot.models.item.item_kind import ItemKind
 from xoot.models.item.item_update import ItemUpdate
 from xoot.models.item.tree_query import TreeQuery
+from xoot.models.planning.lane_change import LaneChange
 from xoot.models.project.project import Project
 from xoot.models.workflow.workflow_change import WorkflowChange
 from xoot.models.workflow.workflow_definition import WorkflowDefinition
@@ -37,10 +39,12 @@ from xoot.services import (
     bulk_service,
     decision_service,
     item_service,
+    lane_service,
     project_reads,
     project_service,
     redaction_service,
     subtree_service,
+    timetable_service,
     tree_service,
     workflow_service,
 )
@@ -169,6 +173,16 @@ CALLS: dict[str, Call] = {
     "board_open.message_id": lambda s, e, v: board_messages.open_message(
         s, e.batch.project_id, SESSION, v
     ),
+    "lane_set.project_id": lambda s, e, v: lane_service.set_lane(
+        s, v, LaneChange(label="api"), e.user
+    ),
+    "lane_remove.project_id": lambda s, e, v: lane_service.remove_lane(
+        s, v, "api", e.user
+    ),
+    "time_goal_set.item_id": lambda s, e, v: timetable_service.set_time_goal(
+        s, v, date(2027, 1, 15)
+    ),
+    "time_goal_clear.item_id": lambda s, e, v: timetable_service.clear_time_goal(s, v),
     "board_ack.project_id": lambda s, e, v: board_messages.ack(s, v, SESSION, [1]),
     "board_ack.message_id": lambda s, e, v: board_messages.ack(
         s, e.batch.project_id, SESSION, [1, v]

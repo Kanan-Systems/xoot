@@ -7,6 +7,7 @@ import os
 import sqlite3
 import stat
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -25,15 +26,18 @@ from xoot.models.event.write_context import WriteContext
 from xoot.models.item.item import Item
 from xoot.models.item.item_kind import ItemKind
 from xoot.models.item.item_update import ItemUpdate
+from xoot.models.planning.lane_change import LaneChange
 from xoot.models.project.project import Project
 from xoot.services.board_messages import open_message, post
 from xoot.services.board_seats import join
 from xoot.services.confirm_service import issue_token
 from xoot.services.decision_service import create_decision
 from xoot.services.item_service import update_item
+from xoot.services.lane_service import set_lane
 from xoot.services.project_delete import count_rows, delete_project
 from xoot.services.project_reads import list_projects
 from xoot.services.subtree_service import apply_reparent
+from xoot.services.timetable_service import set_time_goal
 from xoot.store.backup import delete_backup_path
 from xoot.store.store import Store
 
@@ -51,6 +55,9 @@ PROJECT_TABLES = (
     "goal_relation",
     "board_message",
     "board_read",
+    "lane",
+    "lane_queue",
+    "time_goal",
 )
 
 
@@ -87,6 +94,7 @@ def fixture_populate(
             ctx,
         )
         issue_token(store, project.id, "backlog_push", DIGEST, DIGEST, actor=USER)
+        _planning(store, project, goal, ctx.actor)
         _board(store, project, goal, other)
 
     return populate
@@ -113,6 +121,13 @@ def _board(store: Store, project: Project, goal: Item, other: Item) -> None:
         MessageRequest(to_label="ui", title="changed", body="the shape"),
     )
     open_message(store, project.id, "session-ui-0001", sent.id)
+
+
+def _planning(store: Store, project: Project, goal: Item, user: Actor) -> None:
+    """A lane with one queued item, which also has a due date."""
+    change = LaneChange(label="api", queue=(goal.id,))
+    set_lane(store, project.id, change, user)
+    set_time_goal(store, goal.id, date(2027, 1, 15))
 
 
 def _rows(conn: sqlite3.Connection, project_id: int) -> dict[str, int]:

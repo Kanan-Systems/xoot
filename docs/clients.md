@@ -41,12 +41,16 @@ two events. Both print nothing outside a registered project directory.
 - **SessionStart** (start, resume, and again after `/compact`): one line
   giving the conversation its board token, which is its Claude Code
   session id, to pass as `board_token`. A session already seated also gets
-  its unread line.
+  its unread line. When a due date is late or within 3 days, one line counts
+  them.
 - **UserPromptSubmit**: when the session's seat has unread messages, one
   line such as `xoot board: 2 unread from backend (goal-7). Call board_read
-  to list them.` Nothing otherwise.
+  to list them.`
+- Both, when the seat's label belongs to a [lane](concepts.md#lanes): what
+  the lane is on, such as `xoot lane: lane2 is on goal-9/batch-6.`, or that
+  it is paused or its queue is used up.
 
-Only seat labels and goal keys reach the context this way, never message
+Only labels, item keys and counts reach the context this way, never message
 titles or bodies: another conversation's text is read only when Claude
 calls `board_read`. The hook reads the database once and makes no MCP
 call; it measured about 0.27 s a prompt (see

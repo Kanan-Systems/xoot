@@ -42,9 +42,15 @@ _TABLES = {
     "board_messages": "board_message",
     "board_reads": "board_read",
     "goal_relations": "goal_relation",
+    "lanes": "lane",
+    "lane_queue": "lane_queue",
+    "time_goals": "time_goal",
 }
 # Children before parents; deferred foreign keys cover the cycles.
 _DELETE_ORDER = (
+    "lane_queue",
+    "lane",
+    "time_goal",
     "confirm_token",
     "board_read",
     "board_message",

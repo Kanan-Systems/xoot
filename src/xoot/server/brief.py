@@ -1,6 +1,7 @@
 """Building a project brief from one read snapshot."""
 
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 from xoot.models.item.item import Item
@@ -13,6 +14,7 @@ from xoot.repositories.board import message_db, seat_db
 from xoot.repositories.decision import decision_db
 from xoot.repositories.item import item_db
 from xoot.server.key_book import KeyBook
+from xoot.server.planning_render import lane_entries, time_entries
 from xoot.server.render import decision_summary, item_summary
 from xoot.server.schemas.blocked_entry import BlockedEntry
 from xoot.server.schemas.brief_output import BriefOutput
@@ -58,8 +60,8 @@ def build_brief(
 ) -> BriefOutput:
     """
     Summarize a project: open goals and their progress, work in flight,
-    what backlog blocks, backlog per level, decisions, the workflow and the
-    board's seats.
+    what backlog blocks, backlog per level, decisions, the workflow, the
+    board's seats, the lanes and the timetable.
 
     Args:
         - conn (sqlite3.Connection): a connection inside a read transaction.
@@ -99,6 +101,8 @@ def build_brief(
         recent_decisions=[decision_summary(book, d) for d in decisions],
         workflow=_workflow(definition),
         board_seats=_board_seats(conn, book, project),
+        lanes=lane_entries(conn, project.id)[:LIST_MAX],
+        timetable=time_entries(conn, project.id, date.today())[:LIST_MAX],
     )
 
 

@@ -13,14 +13,15 @@ Code agents can work on the same goal. Work starts from a brief.
 Side work is captured as backlog the moment it shows up, and decisions are
 recorded with their rationale. Conversations working on the same project
 at the same time, a backend and a frontend say, coordinate on a shared
-board instead of through you. You can see and edit all of it in a local
-dashboard.
+board instead of through you. Lanes say what each stream of work is on now,
+and a timetable tracks due dates. You can see and edit the work itself in a
+local dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
 
-Status: 1.3.0. Changes per release:
+Status: 1.4.0. Changes per release:
 [CHANGELOG.md](CHANGELOG.md).
-Last stable release: 1.2.0 (tag `v1.2.0`, database schema 5). To go
+Last stable release: 1.3.0 (tag `v1.3.0`, database schema 5). To go
 back to it, see [Roll back](#roll-back).
 
 ## How the pieces fit
@@ -379,7 +380,8 @@ relations stay on the board either way.
 ### What the board costs
 
 The token line at session start, then one line per prompt only while
-something is unread; message bodies only when Claude opens them. The hook
+something is unread (a seat in a [lane](#lanes-who-works-on-what-now) also
+gets one short line per prompt naming its current item); message bodies only when Claude opens them. The hook
 reads the database once (about 0.3 s) and never writes to it. To turn the
 hook off and keep the plugin's server and skill, set `XOOT_BOARD_HOOK=off`
 in the `env` block of Claude Code's `settings.json` (see
@@ -443,6 +445,67 @@ other project (or through you).
 Directories shared by several projects, such as common infrastructure,
 belong to one registered project of their own. Give them a conversation
 seated there, so the product projects do not both edit them.
+
+## Lanes: who works on what now
+
+A lane is a standing stream of work, such as `backend`, with a **queue** of
+items you give it. The lane is on the first item of its queue that is still
+open. xoot works that out from the items' states each time it is asked and
+stores it nowhere, so when a batch closes, the lane has already moved on:
+there is no file or note to update.
+
+```text
+$ xoot lane set lane1 --queue goal-7/batch-3 goal-8 --repos web
+$ xoot lane set lane2 --queue goal-9/batch-6 --note "No prod work."
+$ xoot lane list
+lane1 (on)
+  now:   goal-7/batch-3  Deploy
+  then:  goal-8/batch-1  Sign-in
+  queue: goal-7/batch-3, goal-8
+  repos: web
+...
+```
+
+- A **goal** in a queue stands for its open batches, in order, without the
+  ones another lane has queued. A covered **backlog** item stands for the
+  subtask that covers it.
+- Two lanes cannot queue the same item, or a batch and something inside it.
+- `set` changes only the options you give; `--queue` replaces the whole
+  queue. `--off` pauses a lane, `--on` resumes it.
+- **Only you change a lane**, with this command. Conversations read it
+  (`lanes_get`, `brief_get`) and cannot reassign themselves.
+- Give a lane the label its conversations use on the
+  [board](#parallel-conversations-the-shared-board). A seat labelled `lane2`,
+  or `lane2-build`, then hears with every prompt what the lane is on:
+  `xoot lane: lane2 is on goal-9/batch-6.`
+
+## Timetable: due dates
+
+Any goal, batch, subtask or backlog item can have a due date, and a start
+date if you want one:
+
+```text
+$ xoot due goal-9 2027-02-26
+$ xoot due goal-9/batch-1 2027-01-22 --start 2027-01-04
+$ xoot timetable
+today: 2026-12-26
+due         status    when      key             progress     title
+2027-01-22  planned   27d left  goal-9/batch-1  1 of 5 done  Prod infrastructure  [starts 2027-01-04]
+2027-02-26  on_track  62d left  goal-9          0 of 6 done  Prod launch
+```
+
+- Open items are `late`, `due_soon` (3 days or less), `planned` (the start
+  is ahead) or `on_track`. Closed ones, shown with `--all`, `met` or
+  `missed` their date.
+- Moving a date keeps the first one and counts the moves, so a plan that
+  slips shows it. An item due after the goal or batch it sits in is marked.
+- `xoot due KEY --clear` takes an item off.
+- In a chat, ask Claude to set the dates you agree on (`time_goal_set`) or
+  to show what is due (`timetable_get`). A new Claude Code conversation is
+  told when something is late or due soon.
+
+Dates are calendar days in your own time zone. Lanes and the timetable are
+in the CLI, the brief and MCP; the dashboard does not show them yet.
 
 ## Using xoot from the terminal
 
@@ -573,6 +636,9 @@ cookie, and writes also need the dashboard's own Origin. See
   and frontend, say) take a seat on their goal, record how their goals
   relate and why, and leave each other messages they read when told.
 
+- A **lane** is a stream of work with a queue of items; a **time goal** is
+  an item's due date. Neither changes an item.
+
 Details: [Concepts](docs/concepts.md) and [Workflow](docs/workflow.md).
 
 ## Manual steps checklist
@@ -626,7 +692,11 @@ left:
    started after the install, and `xoot-mcp --version` prints the version
    they run.
 
-**Migration:** 1.2.0 migrates the database to schema version 5 (the
+**Migration:** 1.4.0 migrates the database to schema version 6 (lanes and
+due dates) and first copies it to `xoot.db.pre-v6`. A server still running
+1.3 then refuses the database: stop it as above.
+
+1.2.0 migrates the database to schema version 5 (the
 shared board's tables) and first copies it to `xoot.db.pre-v5`. A server
 still running 1.1 then refuses the database: stop it as above. The board's
 hook ships in the plugin, so answer yes when `install.sh` offers to refresh
@@ -683,7 +753,7 @@ delete `$XDG_DATA_HOME/xoot/` (default `~/.local/share/xoot/`) or your
 
 ### Roll back
 
-The last stable release is **1.2.0** (tag `v1.2.0`, database schema 5).
+The last stable release is **1.3.0** (tag `v1.3.0`, database schema 5).
 To return to it from a later release:
 
 1. Stop every client and the dashboard as in the upgrade steps above.
@@ -691,9 +761,9 @@ To return to it from a later release:
    copy it made first (`xoot.db.pre-v6` for schema 6) over `xoot.db`, or a
    backup taken before the upgrade. A release that kept schema 5 needs no
    restore.
-3. `git checkout v1.2.0`, then run `./install.sh` again and let it refresh
+3. `git checkout v1.3.0`, then run `./install.sh` again and let it refresh
    the plugin, so the board hook matches the server.
-4. Start the clients again and check `xoot-mcp --version` prints 1.2.0.
+4. Start the clients again and check `xoot-mcp --version` prints 1.3.0.
 
 ## Troubleshooting
 

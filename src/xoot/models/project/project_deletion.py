@@ -22,6 +22,9 @@ class ProjectRowCounts(BaseModel):
     board_messages: int = Field(ge=0)
     board_reads: int = Field(ge=0)
     goal_relations: int = Field(ge=0)
+    lanes: int = Field(ge=0)
+    lane_queue: int = Field(ge=0)
+    time_goals: int = Field(ge=0)
 
 
 class ProjectDeletion(BaseModel):

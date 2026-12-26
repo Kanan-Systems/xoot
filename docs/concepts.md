@@ -193,6 +193,33 @@ delete removes it. `xoot board redact MESSAGE_ID FIELD` overwrites a
 message's title or body, for text that should never have been written;
 keep secrets out of messages all the same.
 
+## Lanes
+
+A lane is a standing stream of work with a label, an on/off switch, free
+text (`repos`, `note`) and an ordered queue of items. Its current item is
+derived on every read, never stored:
+
+- The first queued item that is open is current; closed ones are passed over
+  and become current again if they reopen.
+- A covered backlog item leads to the subtask that covers it.
+- A goal leads to its open batches by number, without those another lane has
+  queued, whole or in part. A goal with no open batch leads to itself.
+
+An item is in one queue at most, and a batch cannot be in one lane's queue
+while something inside it is in another's. Only the user changes a lane, from
+the CLI. A board seat belongs to the lane whose label it has, alone or
+followed by a dash and a role (`lane2-build`).
+
+## Time goals
+
+A time goal is an item's due date, with an optional start. The first due
+date is kept and each change of it is counted. An item closed on or before
+the date **met** it, by the local day of the state change; later edits do not
+count. A date never changes an item's state, and completion ignores it.
+
+Lanes and time goals are planning, not history: they write no events, and a
+project delete removes them.
+
 ## Actors and clients
 
 Every event records who wrote it and through which client.

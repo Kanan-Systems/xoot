@@ -1,4 +1,4 @@
-"""tools/list exposes the 20 tools with the specified annotations and notice."""
+"""tools/list exposes the 23 tools with the specified annotations and notice."""
 
 from typing import Any
 
@@ -15,6 +15,8 @@ READ_TOOLS = {
     "backlog_list",
     "decisions_list",
     "decision_get",
+    "lanes_get",
+    "timetable_get",
 }
 WRITE_TOOLS = {
     "item_create",
@@ -30,6 +32,7 @@ WRITE_TOOLS = {
     "board_read",
     "board_ack",
     "board_leave",
+    "time_goal_set",
 }
 DESTRUCTIVE_TOOLS = {"item_update", "backlog_push"}
 NO_DUPLICATES = (
@@ -53,10 +56,10 @@ def _flat(text: str | None) -> str:
 
 
 def test_tools_and_annotations(harness: Any) -> None:
-    """All 20 tools, each with the annotations and the untrusted-data sentence."""
+    """All 23 tools, each with the annotations and the untrusted-data sentence."""
     tools, _ = _listing(harness)
     assert {tool.name for tool in tools} == READ_TOOLS | WRITE_TOOLS
-    assert len(tools) == 20
+    assert len(tools) == 23
     for tool in tools:
         hints = tool.annotations
         assert hints is not None, tool.name

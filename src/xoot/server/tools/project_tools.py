@@ -75,7 +75,8 @@ def register(server: MCPServer) -> None:
             "Brief on one project: open goals with batch progress (n of m "
             "done), active and awaiting-input items, goals and batches blocked "
             "only by open backlog, open backlog counts per level (project, "
-            "goal, batch), the latest decisions, and the workflow: per kind, "
+            "goal, batch), the latest decisions, what each lane works on now, "
+            "the open due dates, and the workflow: per kind, "
             "each state with its category and whether transitions are "
             f"restricted. Read this first. {RESOLUTION}"
         ),

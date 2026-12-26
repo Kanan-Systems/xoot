@@ -156,6 +156,26 @@ def latest_id(conn: sqlite3.Connection, project_id: int) -> int:
     return int(row[0])
 
 
+def last_state_change(conn: sqlite3.Connection, item_id: int) -> datetime | None:
+    """
+    Return when an item last changed state.
+
+    Args:
+        - conn (sqlite3.Connection): open connection.
+        - item_id (int): the item.
+
+    Returns:
+        - changed_at (datetime | None): the time of the newest event that set
+          a state, its creation included; None when there is none.
+    """
+    row = conn.execute(
+        "SELECT created_at FROM event WHERE entity_type = 'item' AND entity_id = ? "
+        "AND json_extract(after, '$.state') IS NOT NULL ORDER BY id DESC LIMIT 1",
+        (item_id,),
+    ).fetchone()
+    return None if row is None else datetime.fromisoformat(row[0])
+
+
 def _to_json(value: dict[str, Any] | None) -> str | None:
     if value is None:
         return None

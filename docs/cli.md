@@ -223,6 +223,29 @@ With `--json` the output has the shape `backlog_list` returns. An `--at`
 key that names nothing is `error: NotFoundError: ...` (exit 1); an empty
 list prints `(no backlog)`.
 
+### `xoot lane ACTION`
+
+- `list`: every lane with what it is on now, what follows, its queue, repos
+  and note.
+- `set LABEL [--queue KEY ...] [--repos TEXT] [--note TEXT] [--on | --off]`:
+  create the lane or change it. Options left out keep their value. `--queue`
+  replaces the queue, in order; with no key it empties it. Refused when an
+  item overlaps another lane's queue.
+- `remove LABEL`: delete the lane, after confirmation. Its items stay.
+
+All three print the lanes. The rules: [Lanes](concepts.md#lanes).
+
+### `xoot timetable`
+
+Items with a due date, earliest first. `--all` includes done and dropped
+ones. See [Time goals](concepts.md#time-goals).
+
+### `xoot due KEY DATE`
+
+Set or move an item's due date (`YYYY-MM-DD`), then print the timetable.
+`--start DATE` sets the start; left out, the stored one is kept. `xoot due
+KEY --clear` takes the item off.
+
 ### `xoot workflow ACTION`
 
 | Action | Purpose | Flags |

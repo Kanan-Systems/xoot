@@ -26,8 +26,8 @@ def test_constant_matches_the_highest_migration_file() -> None:
 
 
 def test_constant_is_five() -> None:
-    """This release supports schema version 5; the entry-path tests rely on it."""
-    assert SCHEMA_VERSION == 5
+    """This release supports schema version 6; the entry-path tests rely on it."""
+    assert SCHEMA_VERSION == 6
 
 
 def test_newer_database_is_refused_with_the_constant(
@@ -47,15 +47,15 @@ def test_old_process_refuses_after_the_files_were_replaced(
     db_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    The stale-process case: code that supports version 4 finds version 5's
-    files on disk (the install replaced them) and a database at 5. It
+    The stale-process case: code that supports version 5 finds version 6's
+    files on disk (the install replaced them) and a database at 6. It
     refuses instead of reading rows its models do not know.
     """
     Store.open(db_path).close()
-    monkeypatch.setattr(migrator, "SCHEMA_VERSION", 4)
+    monkeypatch.setattr(migrator, "SCHEMA_VERSION", 5)
     with pytest.raises(SchemaVersionError) as caught:
         Store.open(db_path)
-    assert (caught.value.found, caught.value.known) == (5, 4)
+    assert (caught.value.found, caught.value.known) == (6, 5)
 
 
 def test_files_above_the_constant_are_not_applied(

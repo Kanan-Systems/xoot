@@ -10,13 +10,17 @@ context unless Claude chooses to open them with board_read.
 import posixpath
 import re
 import sqlite3
+from datetime import date
 
 from xoot.models.board.board_seat import BoardSeat
 from xoot.models.event.client import Client
+from xoot.models.planning.time_status import TimeStatus
 from xoot.repositories.board import seat_db
 from xoot.repositories.item import item_db
 from xoot.services.board_messages import unread_summary
+from xoot.services.lane_reads import lane_for_seat, lane_positions
 from xoot.services.project_resolver import ancestors, by_paths
+from xoot.services.timetable_service import timetable
 
 SESSION_START = "SessionStart"
 USER_PROMPT_SUBMIT = "UserPromptSubmit"
@@ -37,7 +41,11 @@ def notice_lines(
     SessionStart gives the board token when cwd lies in a registered project
     (it fires again after /compact and on resume, so the token survives
     compaction), plus the unread line if the session already holds a seat.
-    UserPromptSubmit gives only the unread line.
+    UserPromptSubmit gives only the unread line. A seat whose label belongs
+    to a lane also gets, on both events, what that lane is on right now:
+    the queue moves on while a conversation is open, and one that is not
+    told would keep working on what has closed. SessionStart adds the time
+    goals that are late or due soon.
 
     Args:
         - conn (sqlite3.Connection): a connection inside a read transaction.
@@ -66,7 +74,66 @@ def notice_lines(
         unread = unread_line(conn, seat)
         if unread is not None:
             lines.append(unread)
+        lane = lane_line(conn, seat)
+        if lane is not None:
+            lines.append(lane)
+    if event == SESSION_START:
+        due = due_line(conn, project.id, date.today())
+        if due is not None:
+            lines.append(due)
     return lines
+
+
+def lane_line(conn: sqlite3.Connection, seat: BoardSeat) -> str | None:
+    """
+    Say what the seat's lane works on now.
+
+    Args:
+        - conn (sqlite3.Connection): a connection inside a transaction.
+        - seat (BoardSeat): the seat.
+
+    Returns:
+        - line (str | None): "xoot lane: lane2 is on goal-9/batch-6, ...",
+          that the lane is paused or its queue used up, or None when the
+          label belongs to no lane.
+    """
+    position = lane_for_seat(lane_positions(conn, seat.project_id), seat.label)
+    if position is None:
+        return None
+    label = position.lane.label
+    if not position.lane.enabled:
+        return f"xoot lane: {label} is paused by the user; start nothing new."
+    if not position.steps:
+        return (
+            f"xoot lane: {label} has no open work left in its queue; ask the "
+            "user what comes next."
+        )
+    following = f", then {position.steps[1].key}" if len(position.steps) > 1 else ""
+    return f"xoot lane: {label} is on {position.steps[0].key}{following}."
+
+
+def due_line(conn: sqlite3.Connection, project_id: int, today: date) -> str | None:
+    """
+    Count the time goals that need attention.
+
+    Args:
+        - conn (sqlite3.Connection): a connection inside a transaction.
+        - project_id (int): the project.
+        - today (date): the user's calendar day.
+
+    Returns:
+        - line (str | None): "xoot timetable: 1 late, 2 due soon. ...", or
+          None when nothing is.
+    """
+    statuses = [row.status for row in timetable(conn, project_id, today)]
+    counts = (
+        (statuses.count(TimeStatus.LATE), "late"),
+        (statuses.count(TimeStatus.DUE_SOON), "due soon"),
+    )
+    parts = [f"{count} {name}" for count, name in counts if count]
+    if not parts:
+        return None
+    return f"xoot timetable: {', '.join(parts)}. Call timetable_get to list them."
 
 
 def unread_line(conn: sqlite3.Connection, seat: BoardSeat) -> str | None:

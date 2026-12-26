@@ -20,6 +20,7 @@ from xoot.exceptions.duplicate_error import DuplicateError
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.paste_error import PasteError
 from xoot.exceptions.paste_op_error import PasteOpError
+from xoot.exceptions.planning_error import PlanningError
 from xoot.exceptions.project_delete_error import ProjectDeleteError
 from xoot.exceptions.project_resolution_error import ProjectResolutionError
 from xoot.exceptions.redaction_error import RedactionError
@@ -37,7 +38,7 @@ LOC_MAX = 64
 
 _DETAILED: tuple[type[XootError], ...] = (
     ConfirmationError, DatabaseBusyError, DuplicateError, NotFoundError,
-    PasteError, ProjectDeleteError, ProjectResolutionError, RedactionError,
+    PasteError, PlanningError, ProjectDeleteError, ProjectResolutionError, RedactionError,
     SchemaVersionError, StoreOpenError, StoredDataError, UnsafePathError,
     UpdatePathError, WorkflowFileError, WorkflowMappingError,
 )  # fmt: skip

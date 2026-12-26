@@ -79,7 +79,8 @@ access log is off, since request lines can carry the token.
 Board messages carry text from one conversation into another, so the board
 keeps that text out of a conversation's context unless Claude asks for it.
 The Claude Code hook (`xoot board hook`) prints only the board token, seat
-labels and goal keys, never a title, body or reason; Claude reads a message
+and lane labels, item keys and counts of due dates, never a title, body,
+reason or lane note; Claude reads a message
 only by calling `board_read`. The hook opens the database read-only, only
 when the file exists, passes the private-file checks and is at the current
 schema version; it never creates or migrates it, and any failure prints

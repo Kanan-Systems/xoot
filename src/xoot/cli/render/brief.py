@@ -1,5 +1,6 @@
 """The text form of `xoot brief`: one titled section per part of the brief."""
 
+from xoot.cli.render.planning import lane_rows, time_rows
 from xoot.cli.render.projects import project_lines
 from xoot.cli.render.text import clean, table
 from xoot.server.schemas.brief_output import BriefOutput
@@ -56,6 +57,11 @@ def render_brief(brief: BriefOutput) -> str:
         "Recent decisions\n" + _rows(("key", "status", "title"), decisions),
         "Workflow\n" + "\n".join(workflow),
     ]
+    # Only projects that use lanes or due dates get the sections.
+    if brief.timetable:
+        sections.insert(3, "Timetable\n" + _indent(time_rows(brief.timetable)))
+    if brief.lanes:
+        sections.insert(3, "Lanes\n" + _indent(lane_rows(brief.lanes)))
     return "\n\n".join(sections)
 
 
@@ -67,4 +73,8 @@ def _items(items: list[ItemSummary]) -> str:
 def _rows(headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
     if not rows:
         return NONE
-    return "\n".join("  " + line for line in table(headers, rows).splitlines())
+    return _indent(table(headers, rows))
+
+
+def _indent(text: str) -> str:
+    return "\n".join("  " + line for line in text.splitlines())

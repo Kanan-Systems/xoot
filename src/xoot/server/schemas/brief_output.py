@@ -10,8 +10,10 @@ from xoot.server.schemas.brief_seat_entry import BriefSeatEntry
 from xoot.server.schemas.decision_summary import DecisionSummary
 from xoot.server.schemas.goal_progress_entry import GoalProgressEntry
 from xoot.server.schemas.item_summary import ItemSummary
+from xoot.server.schemas.lane_entry import LaneEntry
 from xoot.server.schemas.literals import ResolvedBy
 from xoot.server.schemas.project_entry import ProjectEntry
+from xoot.server.schemas.time_entry import TimeEntry
 from xoot.server.schemas.workflow_entry import WorkflowEntry
 
 
@@ -24,7 +26,8 @@ class BriefOutput(BaseModel):
     says more goals are open than are listed. db_path is None where the
     path is not shown (the dashboard). board_seats lists the board's active
     seats with their unread counts, so a chat without the Claude Code hook
-    sees waiting messages at the start.
+    sees waiting messages at the start. lanes says what each lane works on
+    now, and timetable lists the open items with a due date, earliest first.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -43,3 +46,5 @@ class BriefOutput(BaseModel):
     recent_decisions: list[DecisionSummary]
     workflow: dict[ItemKind, WorkflowEntry]
     board_seats: list[BriefSeatEntry] = Field(default_factory=list)
+    lanes: list[LaneEntry] = Field(default_factory=list)
+    timetable: list[TimeEntry] = Field(default_factory=list)

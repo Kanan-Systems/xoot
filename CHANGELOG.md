@@ -4,6 +4,34 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [1.4.0] - 2026-12-26
+
+### Added
+
+- Lanes: standing streams of work with an ordered queue of items. What a
+  lane is on now is worked out from the items' states on every read and
+  never stored, so a lane cannot point at a batch that has closed; a
+  covered backlog item leads to its subtask, and a goal stands for its open
+  batches minus those another lane has queued. Two lanes cannot queue the
+  same work. `xoot lane list`, `set` and `remove`; the MCP tool `lanes_get`
+  only reads, so no conversation can reassign itself.
+- Timetable: an optional due date (and start date) on any goal, batch,
+  subtask or backlog item, with a status (`late`, `due_soon`, `on_track`,
+  `planned`, then `met` or `missed`), days left and progress. The first
+  date is kept and every move is counted. `xoot due`, `xoot timetable`, and
+  the MCP tools `timetable_get` and `time_goal_set`.
+- `brief_get` and `xoot brief` show both. The dashboard does not yet.
+- The board hook tells a conversation seated under a lane's label (`lane2`,
+  or `lane2-build`) what the lane is on, with every prompt, and at session
+  start counts the due dates that are late or within 3 days. Keys, labels
+  and counts only.
+
+### Changed
+
+- Schema version 6: three new tables, no existing row changed. The database
+  is first copied to `xoot.db.pre-v6`. Going back to 1.3.0 means restoring
+  that copy.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
