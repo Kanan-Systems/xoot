@@ -31,13 +31,13 @@ export function isCollapsible(item: ItemSummary): boolean {
   return item.kind === 'goal' || item.kind === 'batch';
 }
 
-// keep names an entry that stays visible even when closed: the root.
+// keep names the entries that stay visible even when closed: the roots.
 // folded names the goals and batches whose children are all hidden; their
 // children are not counted as hidden done or dropped.
 export function collapseDone(
   entries: readonly TreeEntry[],
   showDone: boolean,
-  keep: string | null = null,
+  keep: ReadonlySet<string> = new Set(),
   folded: ReadonlySet<string> = new Set(),
 ): Collapsed {
   const gone = new Set<string>();
@@ -48,7 +48,7 @@ export function collapseDone(
     const closed = closedCategory(entry.item);
     if (gone.has(parent) || folded.has(parent)) {
       gone.add(entry.item.key);
-    } else if (!showDone && entry.item.key !== keep && closed !== null) {
+    } else if (!showDone && !keep.has(entry.item.key) && closed !== null) {
       gone.add(entry.item.key);
       const counts = hidden.get(parent) ?? {};
       counts[closed] = (counts[closed] ?? 0) + 1;
@@ -60,12 +60,15 @@ export function collapseDone(
   return { visible, hidden };
 }
 
-// The root and everything below it; empty when the key is absent.
-export function subtree(entries: readonly TreeEntry[], key: string): TreeEntry[] {
-  const inside = new Set<string>([key]);
+// The roots and everything below them; empty when no key is there.
+export function subtree(
+  entries: readonly TreeEntry[],
+  roots: ReadonlySet<string>,
+): TreeEntry[] {
+  const inside = new Set(roots);
   const result: TreeEntry[] = [];
   for (const entry of entries) {
-    if (entry.item.key === key || inside.has(parentId(entry))) {
+    if (roots.has(entry.item.key) || inside.has(parentId(entry))) {
       inside.add(entry.item.key);
       result.push(entry);
     }
@@ -178,6 +181,9 @@ export interface GraphOptions {
   showDone: boolean;
   // A goal or batch as the root; null for the project-root tree.
   rootKey: string | null;
+  // Without a root: the goals to show, each as a tree of its own; every goal
+  // and the project's backlog when empty or absent.
+  goals?: ReadonlySet<string>;
   project: { name: string; prefix: string };
   decisionCounts: ReadonlyMap<string, number>;
   blocked: ReadonlyMap<string, number>;
@@ -203,12 +209,15 @@ export function childCounts(
   return counts;
 }
 
+const NO_KEYS: ReadonlySet<string> = new Set();
+
 export function buildGraph(
   entries: readonly TreeEntry[],
   options: GraphOptions,
 ): Graph {
   const { rootKey } = options;
-  const whole = rootKey === null ? entries : subtree(entries, rootKey);
+  const roots = rootKey === null ? (options.goals ?? NO_KEYS) : new Set([rootKey]);
+  const whole = roots.size === 0 ? entries : subtree(entries, roots);
   const foldedBacklog = options.foldedBacklog ?? new Set<string>();
   const scoped = whole.filter((entry) => {
     const holder = backlogHolder(entry);
@@ -220,7 +229,7 @@ export function buildGraph(
       .filter((entry) => isCollapsible(entry.item) && collapsed.has(entry.item.key))
       .map((entry) => entry.item.key),
   );
-  const { visible, hidden } = collapseDone(scoped, options.showDone, rootKey, folded);
+  const { visible, hidden } = collapseDone(scoped, options.showDone, roots, folded);
   // Counted on the whole tree, so folding a backlog changes no count.
   const backlogs = backlogCounts(whole);
   const backlogFold = (holder: string): BacklogFold | null => {
@@ -233,7 +242,7 @@ export function buildGraph(
   const shown = new Set(visible.map((entry) => entry.item.key));
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
-  if (rootKey === null) {
+  if (roots.size === 0) {
     shown.add(PROJECT_ID);
     nodes.push({
       id: PROJECT_ID,
@@ -266,7 +275,7 @@ export function buildGraph(
       },
     });
     const parent = parentId(entry);
-    if (key !== rootKey && shown.has(parent)) {
+    if (!roots.has(key) && shown.has(parent)) {
       edges.push({ id: `${parent}->${key}`, source: parent, target: key });
     }
   }

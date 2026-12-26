@@ -5,6 +5,7 @@ stay 405.
 """
 
 import json
+from datetime import UTC, datetime
 from http.cookies import SimpleCookie
 from typing import Any
 
@@ -12,9 +13,17 @@ import pytest
 from starlette.testclient import TestClient
 
 from xoot.dashboard.guard import cookie_name
+from xoot.models.fields import format_timestamp
+from xoot.models.project.project import Project
+from xoot.repositories.planning import lane_db
+from xoot.store.store import Store
 
 BASE = "/api/v1/projects/xoot"
 JSON = {"content-type": "application/json"}
+
+# When the lane the routes change was last changed.
+LANE_AT = datetime(2026, 1, 1, tzinfo=UTC)
+LANE_SEEN = format_timestamp(LANE_AT)
 
 # Every write route, with a body it accepts on the seeded project.
 WRITES: list[tuple[str, str, dict[str, Any]]] = [
@@ -27,6 +36,8 @@ WRITES: list[tuple[str, str, dict[str, Any]]] = [
     ("POST", "/decisions", {"owner": "goal-1", "title": "decided"}),
     ("PATCH", "/decisions/goal-1/batch-1/decision-1", {"expected_version": 1, "title": "t"}),
     ("PATCH", "", {"name": "renamed"}),
+    ("PATCH", "/lanes/lane1", {"seen": LANE_SEEN, "enabled": False}),
+    ("PATCH", "/timetable/goal-1/batch-1", {"due": "2027-01-01"}),
 ]  # fmt: skip
 IDS = [f"{method} {path or '/'}" for method, path, _ in WRITES]
 
@@ -54,9 +65,21 @@ def _refused(response: Any, status: int, error: str) -> None:
 
 
 @pytest.fixture(name="writes")
-def fixture_writes(seeded: Any, launch: Any) -> dict[str, str]:
+def fixture_writes(
+    seeded: Any, launch: Any, store: Store, project: Project
+) -> dict[str, str]:
     """The seeded records every route names, and the served Origin."""
     assert seeded.decision_key == "goal-1/batch-1/decision-1"
+    with store.write() as conn:
+        lane_db.put(
+            conn,
+            project_id=project.id,
+            label="lane1",
+            enabled=True,
+            repos="",
+            note="",
+            now=LANE_AT,
+        )
     return {"origin": launch.origin, **JSON}
 
 

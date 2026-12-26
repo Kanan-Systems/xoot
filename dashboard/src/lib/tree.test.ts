@@ -103,9 +103,27 @@ describe('buildGraph: one goal or a focus root', () => {
   });
 });
 
+describe('chosen goals', () => {
+  it('stand as trees of their own, without the project or its backlog', () => {
+    const goals = new Set([G1, G2]);
+    const graph = buildGraph(sampleTree(), { ...OPTIONS, goals });
+    const ids = graph.nodes.map((node) => node.id);
+    expect(ids).toEqual(expect.arrayContaining([G1, G2, B2]));
+    expect(ids).not.toContain(PROJECT_ID);
+    expect(ids).not.toContain('backlog-1');
+    expect(graph.edges.map((edge) => edge.target)).not.toContain(G1);
+  });
+
+  it('give way to a focus', () => {
+    const goals = new Set([G2]);
+    const graph = buildGraph(sampleTree(), { ...OPTIONS, goals, rootKey: B2 });
+    expect(graph.nodes.map((node) => node.id)).not.toContain(G2);
+  });
+});
+
 describe('helpers', () => {
   it('subtree keeps the root and its descendants', () => {
-    expect(subtree(sampleTree(), B2).map((e) => e.item.key)).toEqual([
+    expect(subtree(sampleTree(), new Set([B2])).map((e) => e.item.key)).toEqual([
       B2,
       'goal-1/batch-2/subtask-1',
     ]);

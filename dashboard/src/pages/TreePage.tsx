@@ -1,6 +1,6 @@
 // The tree view, /:project/tree. With no parameter it is the project-root
-// tree; ?goal=<key> narrows it to one goal and ?focus=<key> roots it at any
-// goal or batch. Both keys are nested paths, so they stay query parameters.
+// tree, narrowed to the goals ticked in the top bar's menu; ?focus=<key>
+// roots it at any goal or batch. An older ?goal=<key> link ticks that goal.
 // Collapsed goals and batches are per viewer, kept in browser storage, and
 // forgotten once a complete tree no longer has them. A double-clicked batch
 // or subtask is armed for dragging; dropped onto a new parent, the move is
@@ -17,6 +17,7 @@ import { TreeMovePanel, useTreeMove } from '../components/TreeMove.tsx';
 import { TreeToolbar } from '../components/TreeToolbar.tsx';
 import { useCollapsed } from '../hooks/useCollapsed.ts';
 import { useDrawer } from '../hooks/useDrawer.ts';
+import { useGoalChoice } from '../hooks/useGoalChoice.ts';
 import { useTitles } from '../hooks/useTitles.ts';
 import {
   flipBacklog,
@@ -24,6 +25,7 @@ import {
   liveMarkers,
   toggledHolder,
 } from '../lib/backlogFold.ts';
+import { chooseGoals } from '../lib/goalChoice.ts';
 import { PARAM, withParam } from '../lib/search.ts';
 import { blockedCounts, countByOwner } from '../lib/tree.ts';
 
@@ -81,7 +83,14 @@ export function TreePage() {
     return moving.arm(item);
   };
   const focus = search.get(PARAM.focus);
-  const rootKey = focus ?? search.get(PARAM.goal);
+  const goals = useGoalChoice(project);
+  const linked = search.get(PARAM.goal);
+  useEffect(() => {
+    if (linked !== null) {
+      chooseGoals(project, [linked]);
+      void navigate({ search: withParam(search, PARAM.goal, null) }, { replace: true });
+    }
+  }, [linked, navigate, project, search]);
   const name =
     projects.data?.projects.find((p) => p.key_prefix === project)?.name ?? project;
   const projectInfo = useMemo(() => ({ name, prefix: project }), [name, project]);
@@ -120,7 +129,7 @@ export function TreePage() {
         <p className="focus-bar">
           Focus: <KeyLabel itemKey={focus} titles={titles} />{' '}
           <Link to={{ search: withParam(search, PARAM.focus, null) }}>
-            {search.get(PARAM.goal) === null ? 'Show the whole tree' : 'Show the goal'}
+            {goals.size === 0 ? 'Show the whole tree' : 'Show the selected goals'}
           </Link>
         </p>
       )}
@@ -128,7 +137,8 @@ export function TreePage() {
         {(view) => (
           <TreeCanvas
             entries={view.nodes}
-            rootKey={rootKey}
+            rootKey={focus}
+            goals={goals}
             project={projectInfo}
             decisionCounts={decisionCounts}
             blocked={blocked}

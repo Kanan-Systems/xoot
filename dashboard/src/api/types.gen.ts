@@ -69,6 +69,15 @@ export type EventAction =
   | 'remove_alias'
   | 'remove_path'
   | 'redact';
+/**
+ * Open items are late, due_soon, planned (the start date is ahead) or
+ * on_track; done items met or missed their date; dropped ones are dropped.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "TimeStatus".
+ */
+export type TimeStatus =
+  'late' | 'due_soon' | 'on_track' | 'planned' | 'met' | 'missed' | 'dropped';
 
 export interface XootDashboardApi {
   [k: string]: unknown;
@@ -343,8 +352,9 @@ export interface ChangeEntry {
   key: string;
 }
 /**
- * The project's newest event id, and board_mark for the board, which
- * writes no events; the dashboard polls both for changes.
+ * The project's newest event id, plus marks for what writes no events:
+ * board_mark for the board, planning_mark for lanes and due dates. The
+ * dashboard polls them for changes.
  *
  * This interface was referenced by `XootDashboardApi`'s JSON-Schema
  * via the `definition` "ChangesView".
@@ -352,6 +362,7 @@ export interface ChangeEntry {
 export interface ChangesView {
   board_mark: string;
   latest_event_id: number;
+  planning_mark: string;
 }
 /**
  * How many children there are per category, and the first few of them.
@@ -623,6 +634,61 @@ export interface ItemWriteOutput {
   reopened?: string[];
 }
 /**
+ * An active board seat of the lane, by label, and its unread count.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "LaneSeatView".
+ */
+export interface LaneSeatView {
+  label: string;
+  unread: number;
+}
+/**
+ * Pause or resume a lane, or replace its queue (the item keys, in order).
+ * seen is the lane's updated_at as the page showed it: a lane changed
+ * since is refused.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "LaneUpdateRequest".
+ */
+export interface LaneUpdateRequest {
+  enabled?: boolean | null;
+  queue?: string[] | null;
+  seen: string;
+}
+/**
+ * A lane as the dashboard shows it. steps is the open work ahead, the
+ * current item first, worked out from the items' states at this moment;
+ * none means the queue is used up. queue is what the user queued, closed
+ * items included. progress ("2 of 5 done") and open_backlog are about the
+ * current item. updated_at is sent back with a change.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "LaneView".
+ */
+export interface LaneView {
+  enabled: boolean;
+  label: string;
+  note: string;
+  open_backlog: number;
+  progress: string | null;
+  queue: ItemSummary[];
+  repos: string;
+  seats: LaneSeatView[];
+  steps: ItemSummary[];
+  updated_at: string;
+}
+/**
+ * The project's lanes by label.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "LanesView".
+ */
+export interface LanesView {
+  lanes: LaneView[];
+  project: string;
+}
+/**
  * The running xoot version.
  *
  * This interface was referenced by `XootDashboardApi`'s JSON-Schema
@@ -704,6 +770,55 @@ export interface PushRequest {
  */
 export interface SeatFreeRequest {
   holder: string;
+}
+/**
+ * An item with a due date. days_left is negative once late and None once
+ * closed. first_due is the date first agreed and moves how often it changed
+ * since. progress is "2 of 5 done" over the direct children, None without
+ * any. later_than names an item above this one that is due earlier.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "TimeEntry".
+ */
+export interface TimeEntry {
+  days_left: number | null;
+  done_on: string | null;
+  due: string;
+  first_due: string;
+  key: string;
+  kind: ItemKind;
+  later_than: string | null;
+  moves: number;
+  progress: string | null;
+  start: string | null;
+  state: string;
+  status: TimeStatus;
+  title: string;
+}
+/**
+ * The item's dates as they should be from now on: start null means no
+ * start date, due null takes the item off the timetable. undo says this
+ * takes back the last move, which is then not counted.
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "TimeGoalRequest".
+ */
+export interface TimeGoalRequest {
+  due: string | null;
+  start?: string | null;
+  undo?: boolean;
+}
+/**
+ * The project's items with a due date, earliest first, as of today (the
+ * user's calendar day).
+ *
+ * This interface was referenced by `XootDashboardApi`'s JSON-Schema
+ * via the `definition` "TimetableOutput".
+ */
+export interface TimetableOutput {
+  entries: TimeEntry[];
+  project: string;
+  today: string;
 }
 /**
  * An item and its depth below the query's roots.

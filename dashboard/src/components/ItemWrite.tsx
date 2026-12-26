@@ -1,6 +1,6 @@
 // The drawer's write controls for one item: Edit, then the writes the
-// hierarchy allows on it (add the child kind, capture backlog, move a batch
-// or subtask, record a decision). Each opens inline; a result is announced.
+// hierarchy allows on it (add the child kind, set its due date, capture backlog,
+// move a batch or subtask, record a decision). Each opens inline; a result is announced.
 import { useState } from 'react';
 
 import type { ItemView } from '../api/types.gen.ts';
@@ -8,6 +8,7 @@ import { childKindOf, isDecisionOwner, isMovable } from '../lib/itemRules.ts';
 import { CaptureForm, CreateItemForm } from './CreateForms.tsx';
 import { DecisionForm } from './DecisionForms.tsx';
 import { Disclosure } from './Disclosure.tsx';
+import { DueDateControl } from './DueDateForm.tsx';
 import { ItemEditor } from './ItemEditor.tsx';
 import { MoveForm } from './MoveForm.tsx';
 
@@ -49,6 +50,7 @@ export function ItemWrite({ prefix, view }: { prefix: string; view: ItemView }) 
           >
             Edit
           </button>
+          <DueDateControl prefix={prefix} item={item} onDone={setNotice} />
           {child !== null && (
             <Disclosure label={`Add ${child}`}>
               {(close) => (

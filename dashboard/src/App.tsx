@@ -10,7 +10,9 @@ import { BacklogPage } from './pages/BacklogPage.tsx';
 import { BoardPage } from './pages/BoardPage.tsx';
 import { DecisionsPage } from './pages/DecisionsPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
+import { LanesPage } from './pages/LanesPage.tsx';
 import { ProjectGate } from './pages/ProjectGate.tsx';
+import { TimelinePage } from './pages/TimelinePage.tsx';
 import { TreePage } from './pages/TreePage.tsx';
 
 export function createQueryClient(): QueryClient {
@@ -37,6 +39,8 @@ export function AppRoutes() {
       <Route path="/:project" element={<ProjectGate />}>
         <Route index element={<Navigate to="tree" replace />} />
         <Route path="tree" element={<TreePage />} />
+        <Route path="lanes" element={<LanesPage />} />
+        <Route path="timeline" element={<TimelinePage />} />
         <Route path="backlog" element={<BacklogPage />} />
         <Route path="decisions" element={<DecisionsPage />} />
         <Route path="board" element={<BoardPage />} />

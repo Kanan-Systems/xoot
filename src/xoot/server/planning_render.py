@@ -96,12 +96,25 @@ def timetable_output(
     )
 
 
+def progress_text(done: int, total: int) -> str | None:
+    """
+    Word an item's progress over its children.
+
+    Args:
+        - done (int): how many are done.
+        - total (int): of how many.
+
+    Returns:
+        - text (str | None): "2 of 5 done", or None without children.
+    """
+    return f"{done} of {total} done" if total else None
+
+
 def _step(item: Item) -> LaneStep:
     return LaneStep(key=item.key, title=item.title, state=item.state)
 
 
 def _time_entry(row: TimeRow, today: date) -> TimeEntry:
-    total = row.children_total
     return TimeEntry(
         key=row.item.key,
         kind=row.item.kind,
@@ -114,6 +127,6 @@ def _time_entry(row: TimeRow, today: date) -> TimeEntry:
         first_due=row.goal.first_due_on,
         moves=row.goal.moves,
         done_on=row.done_on,
-        progress=f"{row.children_done} of {total} done" if total else None,
+        progress=progress_text(row.children_done, row.children_total),
         later_than=row.later_than,
     )

@@ -23,12 +23,16 @@ import type {
   ItemUpdateOutput,
   ItemUpdateRequest,
   ItemWriteOutput,
+  LanesView,
+  LaneUpdateRequest,
   MoveRequest,
   ProjectInfo,
   ProjectRenameRequest,
   PushOutput,
   PushRequest,
   SeatFreeRequest,
+  TimeGoalRequest,
+  TimetableOutput,
 } from './types.gen.ts';
 
 // A PATCH names its record in the path and sends the rest as the body.
@@ -130,6 +134,23 @@ export function useRenameProject(prefix: string) {
     prefix,
     (body: ProjectRenameRequest) => sendJson<ProjectInfo>('PATCH', base(prefix), body),
     [queryKeys.projects()],
+  );
+}
+
+// A lane is named by its label.
+export function useUpdateLane(prefix: string) {
+  return useWrite(prefix, ({ key, body }: Patch<LaneUpdateRequest>) =>
+    sendJson<LanesView>('PATCH', `${base(prefix)}/lanes/${segment(key)}`, body),
+  );
+}
+
+export function useSetTimeGoal(prefix: string) {
+  return useWrite(prefix, ({ key, body }: Patch<TimeGoalRequest>) =>
+    sendJson<TimetableOutput>(
+      'PATCH',
+      `${base(prefix)}/timetable/${keyPath(key)}`,
+      body,
+    ),
   );
 }
 

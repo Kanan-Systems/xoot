@@ -13,6 +13,16 @@ export const TAB_HELP = {
     'hangs off the batch, goal or project it sits on. Goals and batches complete ' +
     'on their own once their work is done and no backlog is open. Click an item ' +
     'for details.',
+  lanes:
+    'A lane is a standing stream of work, usually one planner and one builder. You ' +
+    'queue goals, batches or single items; what the lane is on now is worked out from ' +
+    'their states, so it moves on by itself when one closes. Two lanes never hold the ' +
+    'same work, and only you change a lane.',
+  timeline:
+    'Goals and their batches on a calendar. A line runs from the start to the due ' +
+    'date, which is the diamond; dashes show a delay. Drag a line to move it, or an ' +
+    'end to change one date. Click a day to give an item without a date one, and ' +
+    'click a line or a title to open the item, where dates are changed or removed.',
   backlog:
     'Open work found along the way, by level: on a batch, on a goal, then the ' +
     'project backlog. Open backlog keeps its batch or goal from completing until ' +

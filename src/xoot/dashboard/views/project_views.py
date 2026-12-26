@@ -1,6 +1,7 @@
 """Project-level responses: projects, brief, tree, backlog, decisions, changes."""
 
 import sqlite3
+from datetime import date
 
 from xoot.dashboard.params.tree_params import TreeParams
 from xoot.dashboard.schemas.backlog_row import BacklogRow
@@ -28,6 +29,7 @@ from xoot.services.backlog_reads import backlog_items, backlog_level, blocked_it
 from xoot.services.board_overview import board_mark
 from xoot.services.history_service import latest_event_id
 from xoot.services.lookups import active_workflow
+from xoot.services.planning_mark import planning_mark
 from xoot.services.project_reads import overview
 from xoot.services.tree_service import tree_in
 
@@ -193,14 +195,14 @@ def decisions_view(conn: sqlite3.Connection, prefix: str) -> DecisionsView:
 
 def changes_view(conn: sqlite3.Connection, prefix: str) -> ChangesView:
     """
-    Report the project's newest event id and board mark, for polling.
+    Report the project's newest event id and its marks, for polling.
 
     Args:
         - conn (sqlite3.Connection): a connection inside a read transaction.
         - prefix (str): the project prefix from the path.
 
     Returns:
-        - view (ChangesView): the latest event id and the board mark.
+        - view (ChangesView): the latest event id, board and planning marks.
 
     Raises:
         - ApiError: 404, no such project.
@@ -209,6 +211,7 @@ def changes_view(conn: sqlite3.Connection, prefix: str) -> ChangesView:
     return ChangesView(
         latest_event_id=latest_event_id(conn, project_id),
         board_mark=board_mark(conn, project_id),
+        planning_mark=planning_mark(conn, project_id, date.today()),
     )
 
 

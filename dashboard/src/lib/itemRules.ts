@@ -79,6 +79,13 @@ export function decisionOwners(entries: readonly TreeEntry[]): ItemSummary[] {
   return items(entries).filter((candidate) => isDecisionOwner(candidate.kind));
 }
 
+// The items work can still be planned on: neither done nor dropped.
+export function openItems(entries: readonly TreeEntry[]): ItemSummary[] {
+  return items(entries).filter(
+    ({ category }) => category !== 'done' && category !== 'dropped',
+  );
+}
+
 // "title (key, state)" for a select option, the title cut so a long one
 // cannot widen the select past the drawer.
 export function optionLabel(candidate: ItemSummary): string {

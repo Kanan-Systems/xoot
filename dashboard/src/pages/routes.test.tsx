@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PROJECT_ID } from '../lib/tree.ts';
 import { mockApi, projectRoutes, urlOf } from '../test/api.ts';
-import { B1, B1_BACKLOG, G1, P_BACKLOG } from '../test/fixtures.ts';
+import { B1, B1_BACKLOG, G1 } from '../test/fixtures.ts';
 import { mockReactFlowDom } from '../test/reactFlow.ts';
 import { renderApp } from '../test/renderApp.tsx';
 
@@ -46,12 +46,14 @@ describe('routes', () => {
     await at('/x/tree');
   });
 
-  it('has exactly the Tree, Backlog, Decisions and Board tabs', async () => {
+  it('has exactly the six view tabs', async () => {
     renderApp('/x/tree');
     const views = await screen.findByRole('navigation', { name: 'Views' });
     const tabs = within(views).getAllByRole('link');
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'Tree',
+      'Lanes',
+      'Timeline',
       'Backlog',
       'Decisions',
       'Board',
@@ -137,22 +139,11 @@ describe('routes', () => {
     await at(to);
   });
 
-  it('the goal selector narrows the project-root tree to one goal', async () => {
-    renderApp('/x/tree');
-    await waitFor(() => {
-      expect(shownNode(P_BACKLOG)).not.toBeNull();
-    });
-    const goal = screen.getByRole('combobox', { name: 'Goal' });
-    expect(goal).toHaveValue('');
-    expect(within(goal).getAllByRole('option')[0]).toHaveTextContent('All goals');
-    fireEvent.change(goal, { target: { value: G1 } });
-    await at('/x/tree?goal=goal-1');
-    await waitFor(() => {
-      expect(shownNode(P_BACKLOG)).toBeNull();
-    });
-    expect(shownNode(PROJECT_ID)).toBeNull();
-    expect(shownNode(G1)).not.toBeNull();
-    fireEvent.change(goal, { target: { value: '' } });
+  it('an old ?goal link ticks that goal and tidies the address', async () => {
+    renderApp('/x/tree?goal=goal-1');
     await at('/x/tree');
+    expect(
+      await screen.findByRole('button', { name: /Goals: 1 selected/ }),
+    ).toBeVisible();
   });
 });

@@ -19,7 +19,7 @@ local dashboard.
 
 ![The Tree tab: goals, batches and subtasks, with backlog beside the work it sits on](docs/screenshots/tree.png)
 
-Status: 1.4.0. Changes per release:
+Status: 1.5.0. Changes per release:
 [CHANGELOG.md](CHANGELOG.md).
 Last stable release: 1.3.0 (tag `v1.3.0`, database schema 5). To go
 back to it, see [Roll back](#roll-back).
@@ -472,7 +472,8 @@ lane1 (on)
 - Two lanes cannot queue the same item, or a batch and something inside it.
 - `set` changes only the options you give; `--queue` replaces the whole
   queue. `--off` pauses a lane, `--on` resumes it.
-- **Only you change a lane**, with this command. Conversations read it
+- **Only you change a lane**, with this command or in the dashboard's
+  [Lanes tab](#dashboard). Conversations read it
   (`lanes_get`, `brief_get`) and cannot reassign themselves.
 - Give a lane the label its conversations use on the
   [board](#parallel-conversations-the-shared-board). A seat labelled `lane2`,
@@ -504,8 +505,8 @@ due         status    when      key             progress     title
   to show what is due (`timetable_get`). A new Claude Code conversation is
   told when something is late or due soon.
 
-Dates are calendar days in your own time zone. Lanes and the timetable are
-in the CLI, the brief and MCP; the dashboard does not show them yet.
+Dates are calendar days in your own time zone. The dashboard's
+[Timeline tab](#dashboard) draws them and edits them.
 
 ## Using xoot from the terminal
 
@@ -584,6 +585,24 @@ batch or subtask ("Move to…"), record a decision. To drag, double-click a
 batch or subtask to arm it, then drop it on its new parent.
 
 ![An item's drawer in edit mode](docs/screenshots/drawer.png)
+
+**Lanes.** Every lane side by side: what it is on now, what comes next, its
+progress and open backlog, and which of its conversations have unread
+messages. Reorder the queue with the arrows, add any open item, take one
+off, or pause the lane. Creating or removing a lane, and its repos and note,
+stay in the terminal (`xoot lane set`).
+
+**Timeline.** Goals and their batches on one calendar, by weeks, months or
+quarters. A line runs from an item's start to its due date, the diamond;
+dashes up to today show a delay. Drag a line to move both dates or an end to
+change one, and click a day to give an item without a date one. **Undo**
+takes the last change back. Point at a line for its status, progress and the
+date first agreed; click it to open the item, where dates are typed or
+removed.
+
+**Goals menu.** On the Tree and Timeline tabs, tick the goals to see; project
+backlog is hidden while any is ticked. The choice is kept per project in your
+browser.
 
 **Backlog.** Open backlog grouped goal > batch, then the project backlog,
 filterable by goal and batch. **Collapse all** and **Expand all** fold every

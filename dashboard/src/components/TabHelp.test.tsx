@@ -16,6 +16,8 @@ describe('tab help', () => {
 
   it.each([
     ['/x/tree', /goals hold batches, batches hold subtasks; backlog hangs off/i],
+    ['/x/lanes', /moves on by itself when one closes/],
+    ['/x/timeline', /dashes show a delay/],
     ['/x/backlog', /by level: on a batch, on a goal, then the project backlog/],
     ['/x/decisions', /grouped by goal, batch and subtask; each belongs to the item/],
   ])(

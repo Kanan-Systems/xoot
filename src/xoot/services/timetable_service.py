@@ -26,8 +26,14 @@ from xoot.store.store import Store
 DUE_SOON_DAYS = 3
 
 
-def set_time_goal(
-    store: Store, item_id: int, due_on: date, start_on: date | None = None
+def set_time_goal(  # pylint: disable=too-many-arguments
+    store: Store,
+    item_id: int,
+    due_on: date,
+    start_on: date | None = None,
+    *,
+    keep_start: bool = True,
+    undo: bool = False,
 ) -> TimeGoal:
     """
     Give an item a due date, or move the one it has.
@@ -36,8 +42,11 @@ def set_time_goal(
         - store (Store): the database.
         - item_id (int): the item.
         - due_on (date): when it should be done.
-        - start_on (date | None): when its work starts; None keeps the
-          stored start.
+        - start_on (date | None): when its work starts.
+        - keep_start (bool): what a start_on of None means: keep the stored
+          start, or, when False, have none.
+        - undo (bool): this takes back the last move, a slip of the mouse
+          say, so that move is uncounted instead of a second one counted.
 
     Returns:
         - goal (TimeGoal): the stored time goal.
@@ -52,20 +61,22 @@ def set_time_goal(
     with store.write() as conn:
         item = require_item(conn, item_id)
         stored = time_goal_db.get(conn, item_id)
-        if start_on is None and stored is not None:
+        if start_on is None and stored is not None and keep_start:
             start_on = stored.start_on
         if start_on is not None and start_on > due_on:
             raise PlanningError(
                 f"{item.key} would start on {start_on}, after it is due on {due_on}"
             )
-        moved = stored is not None and stored.due_on != due_on
+        moves = 0 if stored is None else stored.moves
+        if stored is not None and stored.due_on != due_on:
+            moves = max(0, moves - 1) if undo else moves + 1
         goal = TimeGoal(
             item_id=item_id,
             project_id=item.project_id,
             start_on=start_on,
             due_on=due_on,
             first_due_on=due_on if stored is None else stored.first_due_on,
-            moves=(0 if stored is None else stored.moves) + int(moved),
+            moves=moves,
             updated_at=now,
         )
         time_goal_db.put(conn, goal)
@@ -124,7 +135,7 @@ def timetable(
         if closed and not include_closed:
             continue
         done_on = _closed_on(conn, item) if closed else None
-        done, total = _progress(conn, definition, item)
+        done, total = child_progress(conn, definition, item)
         rows.append(
             TimeRow(
                 item=item,
@@ -165,9 +176,21 @@ def _closed_on(conn: sqlite3.Connection, item: Item) -> date:
     return (item.updated_at if changed is None else changed).astimezone().date()
 
 
-def _progress(
+def child_progress(
     conn: sqlite3.Connection, definition: WorkflowDefinition, item: Item
 ) -> tuple[int, int]:
+    """
+    Count an item's direct children: batches of a goal, subtasks of a batch.
+
+    Args:
+        - conn (sqlite3.Connection): a connection inside a transaction.
+        - definition (WorkflowDefinition): the project's workflow.
+        - item (Item): the item.
+
+    Returns:
+        - counts (tuple[int, int]): how many are done, of how many that were
+          not dropped.
+    """
     children = [
         _category(definition, child)
         for child in item_db.list_children(conn, item.project_id, [item.id])

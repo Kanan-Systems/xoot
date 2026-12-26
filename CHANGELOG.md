@@ -4,6 +4,26 @@ All notable changes to xoot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Every release adds its entry here.
 
+## [1.5.0] - 2026-12-26
+
+### Added
+
+- Dashboard **Lanes** tab: every lane side by side with what it is on now,
+  what comes next, progress, open backlog and its conversations' unread
+  messages. Reorder a queue, add or take off items, and pause or resume a
+  lane. A change is refused when the lane changed since the page loaded.
+- Dashboard **Timeline** tab: goals and their batches on one calendar, by
+  weeks, months or quarters, with today and delays. Drag a line to change its
+  dates, click a day to set one, and undo the last change. An item's drawer
+  sets, changes and removes its dates too.
+- **Goals** menu on the Tree and Timeline tabs: tick one goal or several to
+  see only those. It replaces the single-goal selector; an old `?goal=` tree
+  link still works.
+- Open pages refresh when a lane or a date changes elsewhere, and at
+  midnight.
+
+No database migration.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

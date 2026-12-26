@@ -1,20 +1,24 @@
-// The top bar: project switcher and rename, goal selector, view tabs,
-// legend and the live indicator.
-import { NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+// The top bar: project switcher and rename, view tabs, the goal
+// menu on the tabs it narrows, legend and the live indicator.
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 
-import { useProjects, useTree } from '../api/queries.ts';
-import { truncate } from '../lib/display.ts';
-import { PARAM } from '../lib/search.ts';
+import { useProjects } from '../api/queries.ts';
+import { GoalMenu } from './GoalMenu.tsx';
 import { LastUpdated } from './LastUpdated.tsx';
 import { Legend } from './Legend.tsx';
 import { ProjectRename } from './ProjectRename.tsx';
 
 const TABS = [
   { path: 'tree', label: 'Tree' },
+  { path: 'lanes', label: 'Lanes' },
+  { path: 'timeline', label: 'Timeline' },
   { path: 'backlog', label: 'Backlog' },
   { path: 'decisions', label: 'Decisions' },
   { path: 'board', label: 'Board' },
 ] as const;
+
+// The tabs the goal menu narrows.
+const GOAL_TABS: ReadonlySet<string | undefined> = new Set(['tree', 'timeline']);
 
 interface TopBarProps {
   prefix: string;
@@ -23,12 +27,12 @@ interface TopBarProps {
 }
 
 export function TopBar({ prefix, checkedAt, failing }: TopBarProps) {
+  const tab = useLocation().pathname.split('/')[2];
   return (
     <header className="topbar">
       <h1>xoot</h1>
       <ProjectSwitcher prefix={prefix} />
       <ProjectRename prefix={prefix} />
-      <GoalSelector prefix={prefix} />
       <nav aria-label="Views" className="tabs">
         {TABS.map((tab) => (
           <NavLink
@@ -40,6 +44,7 @@ export function TopBar({ prefix, checkedAt, failing }: TopBarProps) {
           </NavLink>
         ))}
       </nav>
+      {GOAL_TABS.has(tab) && <GoalMenu key={prefix} prefix={prefix} />}
       <Legend />
       <LastUpdated checkedAt={checkedAt} failing={failing} />
     </header>
@@ -64,35 +69,6 @@ function ProjectSwitcher({ prefix }: { prefix: string }) {
         {listed.map((project) => (
           <option key={project.key_prefix} value={project.key_prefix}>
             {project.name} ({project.key_prefix})
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-// "All goals" (the default: the project-root tree) or one goal's tree.
-function GoalSelector({ prefix }: { prefix: string }) {
-  const tree = useTree(prefix);
-  const [search] = useSearchParams();
-  const navigate = useNavigate();
-  const goals = (tree.data?.nodes ?? []).filter((entry) => entry.item.kind === 'goal');
-  return (
-    <label className="control">
-      Goal{' '}
-      <select
-        value={search.get(PARAM.goal) ?? ''}
-        onChange={(event) => {
-          const goal = event.target.value;
-          const next =
-            goal === '' ? '' : `?${new URLSearchParams({ goal }).toString()}`;
-          void navigate({ pathname: `/${prefix}/tree`, search: next });
-        }}
-      >
-        <option value="">All goals</option>
-        {goals.map((entry) => (
-          <option key={entry.item.key} value={entry.item.key}>
-            {truncate(entry.item.title).text} ({entry.item.key}, {entry.item.state})
           </option>
         ))}
       </select>

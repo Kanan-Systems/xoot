@@ -583,7 +583,7 @@
       "type": "object"
     },
     "ChangesView": {
-      "description": "The project's newest event id, and board_mark for the board, which\nwrites no events; the dashboard polls both for changes.",
+      "description": "The project's newest event id, plus marks for what writes no events:\nboard_mark for the board, planning_mark for lanes and due dates. The\ndashboard polls them for changes.",
       "properties": {
         "board_mark": {
           "title": "Board Mark",
@@ -592,11 +592,16 @@
         "latest_event_id": {
           "title": "Latest Event Id",
           "type": "integer"
+        },
+        "planning_mark": {
+          "title": "Planning Mark",
+          "type": "string"
         }
       },
       "required": [
         "latest_event_id",
-        "board_mark"
+        "board_mark",
+        "planning_mark"
       ],
       "title": "ChangesView",
       "type": "object"
@@ -1681,6 +1686,169 @@
       "title": "ItemWriteOutput",
       "type": "object"
     },
+    "LaneSeatView": {
+      "description": "An active board seat of the lane, by label, and its unread count.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "unread": {
+          "title": "Unread",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "unread"
+      ],
+      "title": "LaneSeatView",
+      "type": "object"
+    },
+    "LaneUpdateRequest": {
+      "additionalProperties": false,
+      "description": "Pause or resume a lane, or replace its queue (the item keys, in order).\nseen is the lane's updated_at as the page showed it: a lane changed\nsince is refused.",
+      "properties": {
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enabled"
+        },
+        "queue": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queue"
+        },
+        "seen": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Seen",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seen"
+      ],
+      "title": "LaneUpdateRequest",
+      "type": "object"
+    },
+    "LaneView": {
+      "description": "A lane as the dashboard shows it. steps is the open work ahead, the\ncurrent item first, worked out from the items' states at this moment;\nnone means the queue is used up. queue is what the user queued, closed\nitems included. progress (\"2 of 5 done\") and open_backlog are about the\ncurrent item. updated_at is sent back with a change.",
+      "properties": {
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "open_backlog": {
+          "title": "Open Backlog",
+          "type": "integer"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Progress"
+        },
+        "queue": {
+          "items": {
+            "$ref": "#/$defs/ItemSummary"
+          },
+          "title": "Queue",
+          "type": "array"
+        },
+        "repos": {
+          "title": "Repos",
+          "type": "string"
+        },
+        "seats": {
+          "items": {
+            "$ref": "#/$defs/LaneSeatView"
+          },
+          "title": "Seats",
+          "type": "array"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/ItemSummary"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "enabled",
+        "repos",
+        "note",
+        "updated_at",
+        "steps",
+        "queue",
+        "progress",
+        "open_backlog",
+        "seats"
+      ],
+      "title": "LaneView",
+      "type": "object"
+    },
+    "LanesView": {
+      "description": "The project's lanes by label.",
+      "properties": {
+        "lanes": {
+          "items": {
+            "$ref": "#/$defs/LaneView"
+          },
+          "title": "Lanes",
+          "type": "array"
+        },
+        "project": {
+          "title": "Project",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "lanes"
+      ],
+      "title": "LanesView",
+      "type": "object"
+    },
     "MetaOutput": {
       "description": "The running xoot version.",
       "properties": {
@@ -1997,6 +2165,200 @@
         "changes"
       ],
       "title": "SubtreeOutput",
+      "type": "object"
+    },
+    "TimeEntry": {
+      "description": "An item with a due date. days_left is negative once late and None once\nclosed. first_due is the date first agreed and moves how often it changed\nsince. progress is \"2 of 5 done\" over the direct children, None without\nany. later_than names an item above this one that is due earlier.",
+      "properties": {
+        "days_left": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Days Left"
+        },
+        "done_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Done On"
+        },
+        "due": {
+          "format": "date",
+          "title": "Due",
+          "type": "string"
+        },
+        "first_due": {
+          "format": "date",
+          "title": "First Due",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "later_than": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Later Than"
+        },
+        "moves": {
+          "title": "Moves",
+          "type": "integer"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Progress"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Start"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/TimeStatus"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "due",
+        "status",
+        "key",
+        "kind",
+        "title",
+        "state",
+        "start",
+        "days_left",
+        "first_due",
+        "moves",
+        "done_on",
+        "progress",
+        "later_than"
+      ],
+      "title": "TimeEntry",
+      "type": "object"
+    },
+    "TimeGoalRequest": {
+      "additionalProperties": false,
+      "description": "The item's dates as they should be from now on: start null means no\nstart date, due null takes the item off the timetable. undo says this\ntakes back the last move, which is then not counted.",
+      "properties": {
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "undo": {
+          "default": false,
+          "title": "Undo",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "due"
+      ],
+      "title": "TimeGoalRequest",
+      "type": "object"
+    },
+    "TimeStatus": {
+      "description": "Open items are late, due_soon, planned (the start date is ahead) or\non_track; done items met or missed their date; dropped ones are dropped.",
+      "enum": [
+        "late",
+        "due_soon",
+        "on_track",
+        "planned",
+        "met",
+        "missed",
+        "dropped"
+      ],
+      "title": "TimeStatus",
+      "type": "string"
+    },
+    "TimetableOutput": {
+      "description": "The project's items with a due date, earliest first, as of today (the\nuser's calendar day).",
+      "properties": {
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/TimeEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "project": {
+          "title": "Project",
+          "type": "string"
+        },
+        "today": {
+          "format": "date",
+          "title": "Today",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "today",
+        "entries"
+      ],
+      "title": "TimetableOutput",
       "type": "object"
     },
     "TreeEntry": {

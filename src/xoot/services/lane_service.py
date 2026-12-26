@@ -9,10 +9,12 @@ import sqlite3
 from collections import Counter
 from datetime import UTC, datetime
 
+from xoot.exceptions.lane_changed_error import LaneChangedError
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.planning_error import PlanningError
 from xoot.models.event.actor import Actor
 from xoot.models.event.actor_kind import ActorKind
+from xoot.models.fields import format_timestamp
 from xoot.models.item.item import Item
 from xoot.models.item.item_kind import ItemKind
 from xoot.models.planning.lane import Lane
@@ -24,7 +26,13 @@ from xoot.store.store import Store
 from xoot.utils.keys import SEPARATOR
 
 
-def set_lane(store: Store, project_id: int, change: LaneChange, actor: Actor) -> Lane:
+def set_lane(
+    store: Store,
+    project_id: int,
+    change: LaneChange,
+    actor: Actor,
+    seen: str | None = None,
+) -> Lane:
     """
     Create a lane, or change the one with this label.
 
@@ -33,6 +41,8 @@ def set_lane(store: Store, project_id: int, change: LaneChange, actor: Actor) ->
         - project_id (int): the project.
         - change (LaneChange): the label and the fields to set.
         - actor (Actor): who asks; must be the user.
+        - seen (str | None): the stored updated_at the change is based on;
+          the lane must exist and still have it. None changes it as it is.
 
     Returns:
         - lane (Lane): the stored lane.
@@ -40,8 +50,10 @@ def set_lane(store: Store, project_id: int, change: LaneChange, actor: Actor) ->
     Raises:
         - PlanningError: the actor is not the user, an item is queued twice,
           or another lane already has it.
+        - LaneChangedError: the lane changed since it was seen.
         - InvalidIdError: project_id is not an int id.
-        - NotFoundError: the project or an item does not exist.
+        - NotFoundError: the project or an item does not exist, or no lane
+          has the label and seen was given.
         - CrossProjectError: an item is in another project.
     """
     check_id("project_id", project_id)
@@ -50,6 +62,8 @@ def set_lane(store: Store, project_id: int, change: LaneChange, actor: Actor) ->
     with store.write() as conn:
         require_project(conn, project_id)
         stored = lane_db.by_label(conn, project_id, change.label)
+        if seen is not None:
+            _check_seen(stored, change.label, seen)
         lane = lane_db.put(
             conn,
             project_id=project_id,
@@ -96,6 +110,15 @@ def remove_lane(store: Store, project_id: int, label: str, actor: Actor) -> Lane
 
 def _pick[T](asked: T | None, stored: T) -> T:
     return stored if asked is None else asked
+
+
+def _check_seen(stored: Lane | None, label: str, seen: str) -> None:
+    if stored is None:
+        raise NotFoundError("lane", label)
+    if format_timestamp(stored.updated_at) != seen:
+        raise LaneChangedError(
+            f"{label} was changed since you loaded it; look at it again first"
+        )
 
 
 def _require_user(actor: Actor) -> None:

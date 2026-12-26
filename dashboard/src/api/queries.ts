@@ -12,7 +12,9 @@ import type {
   DecisionsView,
   DecisionView,
   ItemView,
+  LanesView,
   ProjectsOutput,
+  TimetableOutput,
   TreeView,
   WorkflowView,
 } from './types.gen.ts';
@@ -51,6 +53,22 @@ export function useBoard(prefix: string): UseQueryResult<BoardView> {
   return useQuery({
     queryKey: queryKeys.board(prefix),
     queryFn: ({ signal }) => getJson<BoardView>(`${projectPath(prefix)}/board`, signal),
+  });
+}
+
+export function useLanes(prefix: string): UseQueryResult<LanesView> {
+  return useQuery({
+    queryKey: queryKeys.lanes(prefix),
+    queryFn: ({ signal }) => getJson<LanesView>(`${projectPath(prefix)}/lanes`, signal),
+  });
+}
+
+// Every item with a due date, closed ones included.
+export function useTimetable(prefix: string): UseQueryResult<TimetableOutput> {
+  return useQuery({
+    queryKey: queryKeys.timetable(prefix),
+    queryFn: ({ signal }) =>
+      getJson<TimetableOutput>(`${projectPath(prefix)}/timetable`, signal),
   });
 }
 

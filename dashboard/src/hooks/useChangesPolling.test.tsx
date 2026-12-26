@@ -16,7 +16,7 @@ vi.mock('../api/queries.ts', () => ({
     data:
       state.latest === undefined
         ? undefined
-        : { latest_event_id: state.latest, board_mark: state.mark },
+        : { latest_event_id: state.latest, board_mark: state.mark, planning_mark: 'p' },
     dataUpdatedAt: 1,
     isError: false,
   }),

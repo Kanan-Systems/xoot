@@ -29,12 +29,15 @@ from xoot.dashboard.requests.decision_create_request import DecisionCreateReques
 from xoot.dashboard.requests.decision_update_request import DecisionUpdateRequest
 from xoot.dashboard.requests.item_create_request import ItemCreateRequest
 from xoot.dashboard.requests.item_update_request import ItemUpdateRequest
+from xoot.dashboard.requests.lane_update_request import LaneUpdateRequest
 from xoot.dashboard.requests.move_request import MoveRequest
 from xoot.dashboard.requests.project_rename_request import ProjectRenameRequest
 from xoot.dashboard.requests.push_request import PushRequest
 from xoot.dashboard.requests.seat_free_request import SeatFreeRequest
+from xoot.dashboard.requests.time_goal_request import TimeGoalRequest
 from xoot.dashboard.views import write_views
 from xoot.dashboard.views.board_views import free_seat_work
+from xoot.dashboard.views.planning_views import time_goal_work, update_lane_work
 from xoot.dashboard.write_errors import write_error, write_error_response
 from xoot.dashboard.writes import DASHBOARD, run_write
 
@@ -126,6 +129,18 @@ WRITES: tuple[WriteSpec, ...] = (
         "/projects/{prefix}/board/seats/{seat_id:int}/free",
         SeatFreeRequest,
         lambda p, b: free_seat_work(p["prefix"], p["seat_id"], b),
+    ),
+    WriteSpec(
+        "PATCH",
+        "/projects/{prefix}/lanes/{label}",
+        LaneUpdateRequest,
+        lambda p, b: update_lane_work(p["prefix"], p["label"], b, DASHBOARD),
+    ),
+    WriteSpec(
+        "PATCH",
+        "/projects/{prefix}/timetable/{key:path}",
+        TimeGoalRequest,
+        lambda p, b: time_goal_work(p["prefix"], p["key"], b),
     ),
 )
 

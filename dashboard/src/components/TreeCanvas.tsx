@@ -42,6 +42,8 @@ export const CONTROLS_CLASS = 'flow-controls';
 export interface TreeCanvasProps {
   entries: readonly TreeEntry[];
   rootKey: string | null;
+  // The goals to show when nothing is focused; empty for all.
+  goals?: ReadonlySet<string>;
   project: { name: string; prefix: string };
   decisionCounts: ReadonlyMap<string, number>;
   blocked: ReadonlyMap<string, number>;
@@ -68,6 +70,7 @@ export interface TreeCanvasProps {
 const NOTHING = () => undefined;
 // Stable, so a canvas without folds does not rebuild its graph every render.
 const NO_FOLDS: ReadonlySet<string> = new Set();
+const EVERY_GOAL: ReadonlySet<string> = new Set();
 const ACCEPT = () => null;
 
 export const ARMED_HINT = 'Drag it onto a new parent; Esc cancels.';
@@ -101,7 +104,7 @@ function arm(nodes: FlowNode[], armed: string | null): FlowNode[] {
 export function TreeCanvas(props: TreeCanvasProps) {
   const { entries, rootKey, project, decisionCounts, blocked, showDone, collapsed } =
     props;
-  const { foldedBacklog = NO_FOLDS } = props;
+  const { foldedBacklog = NO_FOLDS, goals = EVERY_GOAL } = props;
   const { onOpen, onFocus, onShowDone, onToggle } = props;
   const { armed = null, held = null, onArm = ACCEPT, onDisarm = NOTHING } = props;
   const drag = useTreeDrag(props.onDrop ?? ACCEPT);
@@ -112,6 +115,7 @@ export function TreeCanvas(props: TreeCanvasProps) {
       buildGraph(entries, {
         showDone,
         rootKey,
+        goals,
         project,
         decisionCounts,
         blocked,
@@ -122,6 +126,7 @@ export function TreeCanvas(props: TreeCanvasProps) {
       entries,
       showDone,
       rootKey,
+      goals,
       project,
       decisionCounts,
       blocked,
@@ -207,7 +212,8 @@ export function TreeCanvas(props: TreeCanvasProps) {
         {dragStatus(armed, held, drag.message)}
       </p>
       <ReactFlow<FlowNode>
-        key={rootKey ?? 'all'}
+        // A new selection is a new picture: fit it to the window again.
+        key={rootKey ?? ['all', ...goals].join(' ')}
         nodes={withDragged(flow.nodes, shownDragged(drag, held))}
         edges={flow.edges}
         nodeTypes={nodeTypes}

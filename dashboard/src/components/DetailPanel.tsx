@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react';
 import { useItem, useTree } from '../api/queries.ts';
 import { useDrawer } from '../hooks/useDrawer.ts';
 import { useTitles } from '../hooks/useTitles.ts';
+import { includeGoal } from '../lib/goalChoice.ts';
 import { CreateItemForm } from './CreateForms.tsx';
 import { ItemDetails } from './ItemDetails.tsx';
 import { ItemWrite } from './ItemWrite.tsx';
@@ -55,6 +56,7 @@ export function DetailPanel({ prefix }: { prefix: string }) {
           kind="goal"
           parent={null}
           onDone={(_message, key) => {
+            includeGoal(prefix, key);
             open(key);
           }}
           onCancel={close}

@@ -10,7 +10,8 @@ alias.
   404  a record the write names does not exist, or is another project's
   409  a version conflict, a taken name, a token that cannot be used (spent,
        expired, another client, plan changed), a board seat that left or
-       changed hands, or a record changed mid-write
+       changed hands, a lane changed since the page loaded, or a record
+       changed mid-write
   422  invalid input, or a domain rule refused the write (hierarchy,
        workflow, open children, plan size, backlog rules)
   500  stored data could not be read (an older xoot process, usually)
@@ -23,12 +24,14 @@ from pydantic import ValidationError
 from starlette.responses import JSONResponse
 
 from xoot.dashboard.api_error import ApiError
+from xoot.dashboard.requests.lane_update_request import LaneUpdateRequest
 from xoot.dashboard.requests.project_rename_request import ProjectRenameRequest
 from xoot.dashboard.schemas.write_error_output import WriteErrorOutput
 from xoot.exceptions.confirm_token_error import ConfirmTokenError
 from xoot.exceptions.cross_project_error import CrossProjectError
 from xoot.exceptions.duplicate_error import DuplicateError
 from xoot.exceptions.integrity_violation_error import IntegrityViolationError
+from xoot.exceptions.lane_changed_error import LaneChangedError
 from xoot.exceptions.not_found_error import NotFoundError
 from xoot.exceptions.open_children_error import OpenChildrenError
 from xoot.exceptions.plan_size_error import PlanSizeError
@@ -46,13 +49,17 @@ CONFLICT = 409
 UNPROCESSABLE = 422
 INTERNAL = 500
 UNAVAILABLE = 503
-# The tools' field names plus the rename body's (name, alias): schema names,
-# never caller text, so a refusal can say which field it was.
-_FIELDS = KNOWN_FIELDS | frozenset(ProjectRenameRequest.model_fields)
+# The tools' field names plus the rename and lane bodies': schema names, never
+# caller text, so a refusal can say which field it was.
+_FIELDS = (
+    KNOWN_FIELDS
+    | frozenset(ProjectRenameRequest.model_fields)
+    | frozenset(LaneUpdateRequest.model_fields)
+)
 
 _CONFLICTS: tuple[type[XootError], ...] = (
-    ConfirmTokenError, DuplicateError, IntegrityViolationError, SeatChangedError,
-    StaleWriteError, VersionConflictError,
+    ConfirmTokenError, DuplicateError, IntegrityViolationError, LaneChangedError,
+    SeatChangedError, StaleWriteError, VersionConflictError,
 )  # fmt: skip
 
 

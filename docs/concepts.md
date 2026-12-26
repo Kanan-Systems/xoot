@@ -207,7 +207,7 @@ derived on every read, never stored:
 
 An item is in one queue at most, and a batch cannot be in one lane's queue
 while something inside it is in another's. Only the user changes a lane, from
-the CLI. A board seat belongs to the lane whose label it has, alone or
+the CLI or the dashboard. A board seat belongs to the lane whose label it has, alone or
 followed by a dash and a role (`lane2-build`).
 
 ## Time goals

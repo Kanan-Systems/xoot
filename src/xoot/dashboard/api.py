@@ -21,6 +21,7 @@ from xoot.dashboard.params.tree_params import TreeParams
 from xoot.dashboard.reads import run_read
 from xoot.dashboard.schemas.meta_output import MetaOutput
 from xoot.dashboard.views.board_views import board_view
+from xoot.dashboard.views.planning_views import lanes_view, timetable_view
 from xoot.dashboard.views.project_views import (
     backlog_view,
     brief_view,
@@ -93,6 +94,14 @@ def api_routes(db_path: Path) -> list[Route]:
         (
             "/projects/{prefix}/board",
             lambda r: _no_query(r, lambda c: board_view(c, path(r, "prefix"))),
+        ),
+        (
+            "/projects/{prefix}/lanes",
+            lambda r: _no_query(r, lambda c: lanes_view(c, path(r, "prefix"))),
+        ),
+        (
+            "/projects/{prefix}/timetable",
+            lambda r: _no_query(r, lambda c: timetable_view(c, path(r, "prefix"))),
         ),
         (
             "/projects/{prefix}/changes",
